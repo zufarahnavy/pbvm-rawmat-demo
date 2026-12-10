@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id" data-animasi="normal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F46523">
+  <meta name="description" content="Monitoring Raw Material PBVM: kesiapan material per project, transaksi, stok opname, dan saldo cepat.">
+  <meta name="referrer" content="no-referrer">
+  <title>Monitoring Raw Material PBVM</title>
+  <meta name="claude:search" content="Aplikasi web pemantauan kesiapan raw material per project untuk Dept. PBVM: dashboard, proyeksi stok, transaksi, validasi data, stok opname, dan saldo cepat. Pengguna masuk dengan username atau email dan PIN, lalu berpindah menu lewat sidebar terang beraksen oranye. Mirip panel admin gudang atau sistem inventori laboratorium.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="css/app.css?v=2.0.0-a3">
+  <script>try{var t=localStorage.getItem('pbvm_tema'),a=localStorage.getItem('pbvm_animasi');if(t)document.documentElement.setAttribute('data-tema',t);if(a)document.documentElement.setAttribute('data-animasi',a);}catch(e){}</script>
+</head>
+<body>
+  <div id="layar-awal" class="layar-awal" role="status" aria-live="polite">
+    <div class="pemuat">
+      <img class="logo-awal" src="assets/logo.svg" alt="">
+      <div class="rak" aria-hidden="true"><div class="tabung"><i class="cairan"></i><i class="gel"></i></div><div class="tabung"><i class="cairan"></i><i class="gel"></i></div><div class="tabung"><i class="cairan"></i><i class="gel"></i></div></div>
+      <div class="teks-muat">Monitoring Raw Material PBVM<span>Memuat aplikasi…</span></div>
+    </div>
+  </div>
+
+  <div id="akar"></div>
+
+  <div class="progres-atas" id="progres" aria-hidden="true"></div>
+  <div class="toast-wadah" id="toast" aria-live="polite"></div>
+  <noscript><div style="padding:24px;font-family:sans-serif">Aplikasi ini membutuhkan JavaScript.</div></noscript>
+
+  <script src="js/ikon.js?v=2.0.0-a3" defer></script>
+  <script src="js/config.js?v=2.0.0-a3" defer></script>
+  <script src="js/mode.js?v=2.0.0-a3" defer></script>
+  <script src="js/responsif.js?v=2.0.0-a3" defer></script>
+  <script src="js/data.js?v=2.0.0-a3" defer></script>
+  <script src="js/ui.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-dashboard.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-kesiapan.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-transaksi.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-validasi.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-jadwal.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-project.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-stok.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-opname.js?v=2.0.0-a3" defer></script>
+  <script src="js/hal-sistem.js?v=2.0.0-a3" defer></script>
+  <script src="js/app.js?v=2.0.0-a3" defer></script>
+</body>
+</html>

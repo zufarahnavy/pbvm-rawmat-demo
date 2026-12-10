@@ -1,0 +1,38 @@
+/* Jadwal Produksi & Detail Jadwal (FR-16) */
+(function (W, D) {
+  'use strict';
+  var UI = MR.UI, e = MR.U.e, F = UIX.F, G = UIX.G;
+  function param(st) { return { gedung: st.gedung || '', project: st.project || '', dari: st.dari || '', hari: st.hari || 21, selesai: !!st.selesai }; }
+  MR.Router.daftar('jadwal', {
+    judul: 'Jadwal Produksi', kerangka: 'tabel',
+    muat: function () { return [['jadwal.data', param({})]]; },
+    render: function (ctx) {
+      var st = ctx.st;
+      return Q('jadwal.data', param(st)).then(function (d) {
+        if (ctx.basi()) return;
+        var hari = []; for (var x = d.dari; x <= d.sampai; x = F.tambahHari(x, 1)) hari.push(x);
+        var hi = F.hariIni(), pilihTg = st.tg && st.tg >= d.dari && st.tg <= d.sampai ? st.tg : (hi >= d.dari && hi <= d.sampai ? hi : d.dari);
+        var bulan = {}; hari.forEach(function (t) { var b = t.slice(0, 7); bulan[b] = (bulan[b] || 0) + 1; });
+        var agendaHari = d.agenda.filter(function (a) { return a.tg === pilihTg; }), perG = {};
+        agendaHari.forEach(function (a) { (perG[a.g || '-'] = perG[a.g || '-'] || []).push(a); });
+        ctx.el.innerHTML = UIX.kepala({ remah: ['Jadwal & Project', 'Jadwal Produksi'], judul: 'Jadwal Produksi', sub: 'Lini masa Production Order, masalah jadwal, agenda harian, dan kebutuhan RawMat harian.', aksi: UIX.segGedung(st.gedung) }) +
+          '<div class="kartu pad baris-f bungkus" style="gap:12px;align-items:flex-end"><div class="fld" style="width:240px"><label>Project</label><select class="inp" data-f2="project">' + UIX.opsiProject(st.project, 'Semua project', st.gedung, st.selesai) + '</select></div><div class="fld" style="width:170px"><label>Mulai dari</label><input type="date" class="inp" data-f2="dari" value="' + e(d.dari) + '"></div><div class="fld" style="width:130px"><label>Rentang</label><select class="inp" data-f2="hari">' + [14, 21, 28, 42, 62].map(function (h) { return '<option value="' + h + '"' + (+(st.hari || 21) === h ? ' selected' : '') + '>' + h + ' hari</option>'; }).join('') + '</select></div>' +
+          '<button type="button" class="btn" data-a="geser" data-n="-7">' + I('chevron-left') + '7 hari</button><button type="button" class="btn" data-a="geser" data-n="7">7 hari' + I('chevron-right') + '</button><button type="button" class="btn hantu" data-a="hariini">Hari ini</button><label class="sakelar kecil-t"><input type="checkbox" data-f2="selesai"' + (st.selesai ? ' checked' : '') + '><i></i>Project selesai</label></div>' +
+          '<div class="kartu jeda"><div class="kartu-kepala"><div class="baris-f">' + I('clipboard-list') + '<h2>Lini Masa Production Order</h2></div><div class="legenda">' + ['R', 'P1', 'P3', 'P5', 'I', 'H'].map(function (t) { return '<span><span class="tahap ' + t + '" style="min-width:24px;height:18px;font-size:10px">' + t + '</span></span>'; }).join('') + '<span><i style="background:color-mix(in srgb,var(--merek) 25%,transparent)"></i>Hari ini</span></div></div>' +
+          (d.baris.length ? '<div class="tabel-wadah" style="max-height:560px;overflow:auto"><table class="lini"><thead><tr><th class="po" rowspan="2">Production Order</th>' + Object.keys(bulan).map(function (b) { return '<th colspan="' + bulan[b] + '" style="height:28px;border-left:1px solid var(--garis)">' + F.bulan(b).toUpperCase() + '</th>'; }).join('') + '</tr><tr>' + hari.map(function (t) { return '<th class="' + (t === hi ? 'hari-ini' : '') + '"' + (t === hi ? ' style="color:var(--merek-tua);font-weight:700"' : '') + '>' + (+t.slice(8)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            d.baris.map(function (r) { return '<tr><td class="po"><b>' + e(r.kegiatan ? r.teks : r.po) + '</b><small>' + e(r.nama) + ' · ' + e(F.gL(r.g)) + (r.jalur ? ' · ' + e(r.jalur) : '') + '</small></td>' + hari.map(function (t) { var tp = r.sel[t]; return '<td class="' + (t === hi ? 'hari-ini' : '') + '">' + (tp ? '<span class="tahap ' + (tp === 'KEGIATAN' ? 'KEG' : e(tp)) + '" data-tt="' + e('<b>' + (r.po || r.teks) + '</b><br>' + (tp === 'KEGIATAN' ? 'Kegiatan' : 'Tahap ' + tp) + ' · ' + F.tgl(t)) + '">' + (tp === 'KEGIATAN' ? '•' : e(tp)) + '</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : UI.kosong('Tidak ada Production Order pada rentang ini', 'Geser rentang tanggal atau pilih project lain.', '', 'calendar-days')) + '</div>' +
+          '<div class="grid g2 jeda"><div class="kartu"><div class="kartu-kepala"><div class="baris-f">' + I('triangle-alert') + '<h2>Masalah jadwal</h2></div><span class="pil kecil ' + (d.masalah.length ? 'bahaya' : 'ok') + '">' + d.masalah.length + '</span></div><div class="kartu-isi">' +
+          (d.masalah.length ? d.masalah.map(function (m) { var w = /ganda|tak dikenal|tidak cocok/i.test(m.jenis) ? 'bahaya' : 'warn'; return '<div class="banner ' + w + '" style="margin-bottom:8px;align-items:flex-start">' + I(/RawMat/.test(m.jenis) ? 'building-2' : /ketik/i.test(m.jenis) ? 'pencil' : 'circle-alert') + '<span class="tumbuh"><b>' + e(m.jenis) + '</b> · ' + e(m.nama) + '<br><span class="kecil-t">' + e(m.detail) + (m.baris ? ' (baris ' + e(m.baris) + ')' : '') + '</span></span></div>'; }).join('') + '<p class="redup kecil-t">Perbaiki di sheet Jadwal Preparasi; masalah hilang setelah sinkron berikutnya.</p>' : '<p class="redup">Tidak ada masalah jadwal.</p>') + '</div></div>' +
+          '<div class="kartu"><div class="kartu-kepala"><div class="baris-f">' + I('calendar') + '<h2>Detail Jadwal Harian</h2></div><input type="date" class="inp" data-f2="tg" value="' + e(pilihTg) + '" style="width:170px;height:34px"></div><div class="kartu-isi"><p class="redup kecil-t" style="margin-bottom:10px">' + F.hari(pilihTg) + ', ' + F.tgl(pilihTg) + '</p>' +
+          (agendaHari.length ? Object.keys(perG).map(function (g) { return '<div style="margin-bottom:14px"><div class="baris-f" style="justify-content:space-between;border-bottom:1px solid var(--garis);padding-bottom:6px;margin-bottom:8px"><b class="baris-f">' + I('building-2') + e(g === '-' ? 'Gedung tidak disebut' : F.gL(g)) + '</b><span class="redup kecil-t">' + perG[g].length + ' kegiatan</span></div>' + perG[g].map(function (a) { return '<div class="petak" style="margin-bottom:8px;align-items:flex-start"><div class="tumbuh"><b>' + e(a.keg) + '</b>' + (a.kb ? '<div class="kecil-t mono redup">' + e(a.kb) + '</div>' : '') + '</div>' + (a.per ? '<span class="kecil-t" style="text-align:right">' + I('user', 'kecil') + ' ' + e(a.per) + '</span>' : '') + '</div>'; }).join('') + '</div>'; }).join('') : '<p class="redup">Tidak ada agenda pada tanggal ini di tab Detail Jadwal.</p>') + '</div></div></div>' +
+          '<div class="kartu jeda"><div class="kartu-kepala"><div class="baris-f">' + I('layers') + '<h2>Grid RawMat</h2></div><div class="legenda"><span>Rendah</span>' + [1, 2, 3, 4].map(function (i) { return '<i style="background:' + G.warnaHeat(i, 4) + '"></i>'; }).join('') + '<span>Tinggi</span></div></div><div class="kartu-isi">' + (d.grid.length ? G.heat(d.grid, hari) : UI.kosong('Tidak ada kebutuhan RawMat pada rentang ini', '', '', 'layers')) + '</div></div>';
+        ctx.el.querySelectorAll('[data-f2]').forEach(function (x) { x.onchange = function () { var k = x.dataset.f2; st[k] = x.type === 'checkbox' ? x.checked : (k === 'hari' ? +x.value : x.value); if (k === 'tg') { st.tg = x.value; } ctx.segar(); }; });
+        ctx.aksi({
+          gedung: function (t) { st.gedung = t.dataset.g; st.project = ''; ctx.segar(); },
+          geser: function (t) { st.dari = F.tambahHari(d.dari, +t.dataset.n); ctx.segar(); },
+          hariini: function () { st.dari = ''; st.tg = ''; ctx.segar(); }
+        });
+      });
+    }
+  });
+})(window, document);
