@@ -162,7 +162,7 @@
     },
     menuLonceng: function (btn) {
       var bg = (Sesi.boot || {}).badge || {}, b = Sesi.boot || {};
-      var it = [['circle-x', bg.kurang + ' material kurang (7 hari)', 'kesiapan', bg.kurang], ['circle-alert', bg.penting + ' masalah data penting', 'validasi', bg.penting], ['mail', bg.belumKonf + ' pengeluaran belum terkonfirmasi email', 'kualitas', bg.belumKonf], ['clock', bg.irMenunggu + ' Item Request menunggu > 60 hari', 'kualitas', bg.irMenunggu], ['clipboard-list', bg.tanpaRM + ' project tanpa RawMat', 'project', bg.tanpaRM], ['clipboard-check', bg.opname + ' sesi opname menunggu persetujuan', 'opname', bg.opname]].filter(function (x) { return x[3]; });
+      var it = [['circle-x', bg.kurang + ' material kurang (7 hari)', 'kesiapan', bg.kurang], ['circle-alert', bg.penting + ' masalah data penting', 'validasi', bg.penting], ['mail', bg.belumKonf + ' pengeluaran belum terkonfirmasi email', 'kualitas', bg.belumKonf], ['clock', bg.irMenunggu + ' Item Request menunggu > 60 hari', 'ir?st=menunggu', bg.irMenunggu], ['clipboard-list', bg.tanpaRM + ' project tanpa RawMat', 'project', bg.tanpaRM], ['clipboard-check', bg.opname + ' sesi opname menunggu persetujuan', 'opname', bg.opname]].filter(function (x) { return x[3]; });
       App.tarik(btn, '<div class="kepala-t"><b>Perlu Perhatian</b><span>' + (it.length ? it.length + ' hal' : 'Tidak ada yang mendesak') + '</span></div>' + it.map(function (x) { return '<button type="button" data-ke="' + x[2] + '">' + I(x[0] === 'mail' ? 'send' : x[0]) + e(x[1]) + '</button>'; }).join('') + (b.masukTertinggal ? '<div class="banner warn" style="margin:6px;font-size:12.5px">' + I('triangle-alert') + '<span class="tumbuh">' + e(b.masukTertinggal.teks) + '</span></div>' : ''), function (el) { el.onclick = function (ev) { var x = ev.target.closest('[data-ke]'); if (x) { MR.tutupTarik(); MR.Router.ke(x.dataset.ke); } }; });
     },
     modalGantiPin: function () {
@@ -241,6 +241,6 @@
       });
     }
   };
-  function CC_VERSI() { return (Sesi.boot && Sesi.boot.versi) || API.versiServer || '2.0.0-A'; }
+  function CC_VERSI() { return (Sesi.boot && Sesi.boot.versi) || API.versiServer || '2.2.0'; }
   D.addEventListener('DOMContentLoaded', function () { (W.DEMO_SIAPKAN || Promise.resolve()).then(App.mulai); });
 })(window, document);

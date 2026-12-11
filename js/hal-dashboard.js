@@ -43,7 +43,7 @@
       (d.agendaTerdekat.length ? '<h3 class="jeda" style="margin-bottom:8px">Agenda terdekat (Detail Jadwal)</h3>' + d.agendaTerdekat.map(function (a) { return '<div class="baris-info"><span>' + F.hari(a.tg) + ', ' + F.tglP(a.tg) + ' · ' + e(F.gL(a.g)) + '</span><b>' + e(a.keg) + (a.per ? ' <span class="redup">· ' + e(a.per) + '</span>' : '') + '</b></div>'; }).join('') : '');
   }
   function perhatian(d) {
-    var p = d.perhatian, rows = [[p.belumKonf, 'Pengeluaran belum terkonfirmasi email', 'kualitas', G.spark(p.trenKonf)], [p.irMenunggu, 'Item Request In Review/Hold > 60 hari', 'kualitas', ''], [p.tanpaRM.length, 'Project tanpa RawMat', 'project', '']];
+    var p = d.perhatian, rows = [[p.belumKonf, 'Pengeluaran belum terkonfirmasi email', 'kualitas', G.spark(p.trenKonf)], [p.irMenunggu, 'Item Request In Review/Hold > 60 hari', 'ir?st=menunggu', ''], [p.tanpaRM.length, 'Project tanpa RawMat', 'project', '']];
     return '<div class="kartu"><div class="kartu-kepala"><div><h2>Perlu Perhatian</h2><p>Tren 30 hari untuk pengeluaran belum terkonfirmasi</p></div></div><div class="kartu-isi daftar-angka">' + rows.map(function (r) { return '<div class="item-klik" data-ke="' + r[2] + '" role="link" tabindex="0" style="border-radius:8px"><span class="besar' + (r[0] ? '' : ' nol') + '">' + r[0] + '</span><span>' + e(r[1]) + (r[2] === 'project' && p.tanpaRM.length ? '<br><small class="redup">' + p.tanpaRM.map(function (x) { return e(x.nama); }).join(', ') + '</small>' : '') + '</span>' + (r[3] || '<span></span>') + '</div>'; }).join('') + '</div></div>';
   }
   function kesegaran(d) {
@@ -56,6 +56,12 @@
   function kartuOpname(d) {
     var o = d.opname; if (!o.terakhir && !o.menunggu) return '';
     return '<div class="kartu jeda-k item-klik" data-ke="opname" role="link" tabindex="0" style="padding:16px 20px;display:flex;align-items:center;gap:14px"><span class="kpi-ikon">' + I('clipboard-check') + '</span><div class="tumbuh"><b>Stok Opname</b><div class="redup kecil-t">' + (o.menunggu ? o.menunggu + ' sesi menunggu persetujuan supervisor' : 'Sesi terakhir ' + e(F.gL(o.terakhir.g)) + ', ' + F.tgl(o.terakhir.tg) + ' · ' + e(o.terakhir.status)) + '</div></div><span class="tautan-btn">Tinjau ' + I('chevron-right', 'kecil') + '</span></div>';
+  }
+  /* FR-13: tampil hanya bila modul Pengadaan Medium (opsional) sudah dipakai */
+  function kartuMedium(d) {
+    var m = d.medium; if (!m) return '';
+    return '<div class="kartu jeda-k item-klik" data-ke="medium" role="link" tabindex="0" style="padding:16px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="kpi-ikon">' + I('truck') + '</span><div class="tumbuh"><b>Pengadaan Medium</b><div class="redup kecil-t">' + m.total + ' item rencana berjalan</div></div>' +
+      '<div class="baris-f" style="gap:18px">' + [['Terlambat', m.terlambat, 'var(--bahaya)'], ['Perlu perhatian', m.perhatian, 'var(--warn)'], ['Menunggu diterima', m.menunggu, 'var(--tinta)']].map(function (x) { return '<div style="text-align:center"><b style="font-size:18px;color:' + (x[1] ? x[2] : 'var(--redup)') + '">' + x[1] + '</b><div class="redup" style="font-size:11.5px">' + x[0] + '</div></div>'; }).join('') + '</div><span class="tautan-btn">Buka ' + I('chevron-right', 'kecil') + '</span></div>';
   }
   function waKurang(d) {
     var baris = d.kurangList.map(function (r) { return '• ' + r.nama + ' (' + F.gL(r.g) + '): stok ' + (r.S === null ? 'belum ada' : F.n(r.S)) + ', kebutuhan ' + F.n(r.B) + (r.habis ? ', habis ' + F.tglP(r.habis) : '') + (r.terkena.length ? ' — terkena: ' + r.terkena.map(F.pN).join(', ') : ''); }).join('\n');
@@ -77,7 +83,7 @@
           '<div class="grid g-2-1 jeda"><div class="tumpuk" style="gap:var(--celah)"><div class="kartu masuk-2"><div class="kartu-kepala"><div><h2>Kebutuhan vs Stok per Material</h2><p>Stok (teal) dan kekurangan (oranye) terhadap kebutuhan</p></div><div class="segmen teal">' + [7, 14, 30].map(function (h) { return '<button type="button" data-a="kvs" data-h="' + h + '" class="' + (st.kvs === h ? 'aktif' : '') + '">' + h + ' hari</button>'; }).join('') + '</div></div><div class="kartu-isi"><div class="legenda" style="margin-bottom:8px"><span><i style="background:var(--seri-1)"></i>Stok</span><span><i style="background:var(--seri-2)"></i>Kurang</span><span><i style="background:var(--garis)"></i>Skala</span></div><div data-g="kvs"></div>' + petak(d) + '</div></div></div>' +
           '<div class="tumpuk" style="gap:var(--celah)">' + kartuSaldo() + aksiCepat() + '</div></div>' +
           '<div class="kartu jeda masuk-3"><div class="kartu-kepala"><div><h2>Beban 7 Hari</h2><p>Jumlah tahap produksi per hari dan status material terburuk</p></div>' + (d.kurangList.length ? '<button type="button" class="btn kecil" data-a="wa">' + I('message-circle') + 'Draf WA material kurang</button>' : '') + '</div><div class="kartu-isi">' + beban(d) + '<div class="jeda">' + progres(d) + '</div></div></div>' +
-          '<div class="grid g2 jeda">' + perhatian(d) + '<div>' + kesegaran(d) + kartuOpname(d) + '</div></div>' +
+          '<div class="grid g2 jeda">' + perhatian(d) + '<div>' + kesegaran(d) + kartuOpname(d) + kartuMedium(d) + '</div></div>' +
           '<div class="grid g2 jeda"><div class="kartu"><div class="kartu-kepala"><div><h2>Transaksi per Bulan</h2><p>Jumlah baris masuk dan keluar RawMat</p></div><div class="legenda"><span><i style="background:var(--seri-1)"></i>Masuk</span><span><i style="background:var(--seri-2)"></i>Keluar</span></div></div><div class="kartu-isi"><div data-g="bulan"></div></div></div>' +
           '<div class="kartu"><div class="kartu-kepala"><div><h2>Distribusi Status Kesiapan</h2><p>' + d.kpi.nMaterial + ' material dalam ' + d.hari + ' hari</p></div></div><div class="kartu-isi">' + G.tumpuk(d.dist) +
           (d.kurangList.length ? '<div class="jeda"><h3 style="margin-bottom:6px">Material kurang</h3>' + d.kurangList.slice(0, 6).map(function (r) { return '<div class="baris-info"><span>' + e(r.nama) + ' · ' + e(F.gL(r.g)) + '</span><b>' + UIX.status(r.status) + '</b></div>'; }).join('') + '</div>' : '') + '</div></div></div>';

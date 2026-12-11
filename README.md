@@ -9,6 +9,7 @@ Frontend statis (HTML, CSS, JavaScript murni) untuk GitHub Pages. Backend: Googl
 - `js/mode.js` + `js/logika-*.js` + `js/demo*.js` — mode demo (hanya dimuat bila `config.js` belum diisi atau alamat memuat `?demo=1`); logika sama persis dengan backend
 - `sw.js`, `manifest.webmanifest`, `assets/` — PWA (service worker hanya menyimpan berkas aplikasi, tidak pernah data atau token)
 - `vendor/xlsx.mini.min.js` — SheetJS (Apache-2.0), dimuat hanya saat impor/unduh Excel
+- `vendor/jspdf.umd.min.js` + `vendor/jspdf.plugin.autotable.min.js` — jsPDF & jsPDF-AutoTable (MIT), dimuat hanya saat unduh PDF
 - Ikon: Lucide (ISC)
 
 Setiap rilis: samakan `?v=` di `index.html` dengan `VERSI` di `sw.js`.

@@ -167,7 +167,7 @@
 
   function tabMaterial(w, d) {
     w.innerHTML = '<div class="kartu">' + bilahCari('<button type="button" class="btn kecil" data-m="impor">' + I('upload') + 'Impor Excel</button><button type="button" class="btn primer kecil" data-m="tambah" data-kunci="n">' + I('plus') + 'Tambah material</button>', 'Kode, nama ERP, alias…') + '<div data-tb></div></div>';
-    var tb = new UIX.Tabel(w.querySelector('[data-tb]'), { kunci: function (r) { return r.kode; }, per: 25, klik: function (r) { formMaterial(r); }, kosong: 'Belum ada material', kosongSub: 'Tambah satu per satu atau impor dari Excel.', kolom: [
+    var tb = new UIX.Tabel(w.querySelector('[data-tb]'), { ekspor: 'Master material', kunci: function (r) { return r.kode; }, per: 25, klik: function (r) { formMaterial(r); }, kosong: 'Belum ada material', kosongSub: 'Tambah satu per satu atau impor dari Excel.', kolom: [
       { label: 'Kode', render: function (r) { return '<b class="mono">' + e(r.kode) + '</b>'; } }, { label: 'Nama ERP', render: function (r) { return e(r.nama_erp); } }, { label: 'Satuan', k: 'satuan_baku' }, { label: 'Kategori', render: function (r) { return '<span class="tag">' + e(r.kategori) + '</span>'; } },
       { label: 'Stok min.', n: 1, render: function (r) { return r.stok_min === '' ? '—' : F.n(r.stok_min); } }, { label: 'Alias di jadwal', render: function (r) { return e(r.alias_jadwal || '—'); } }, { label: 'Status', render: function (r) { return aktifPil(r.aktif); } }] });
     pasangCari(w, tb, d.material, function (r) { return r.kode + ' ' + r.nama_erp + ' ' + r.alias_jadwal; });
@@ -402,12 +402,4 @@
     });
   }
 
-  /* ================= Tahap B: Item Request & PR, Pengadaan Medium ================= */
-  function tahapB(id, judul, grup, isi, ikon) {
-    MR.Router.daftar(id, { judul: judul, render: function (ctx) {
-      ctx.el.innerHTML = UIX.kepala({ remah: [grup, judul], judul: judul }) + '<div class="kartu pad" style="max-width:720px"><div class="baris-f" style="gap:14px;align-items:flex-start"><span class="kpi-ikon teal" style="width:44px;height:44px">' + I(ikon) + '</span><div class="tumbuh"><h2>Dikerjakan di tahap berikutnya</h2><p class="redup" style="margin-top:6px">' + isi + '</p><p class="kecil-t jeda-k">Datanya sudah ikut tersinkron sekarang, jadi tidak ada yang hilang saat modul ini diaktifkan.</p><div class="baris-f bungkus jeda"><a class="btn" href="#/kualitas">' + I('gauge') + 'Lihat di Kualitas Data</a><a class="btn hantu" href="#/dashboard">Kembali ke Dashboard</a></div></div></div></div>';
-    } });
-  }
-  tahapB('ir', 'Item Request & PR', 'Material & Pengadaan', 'Daftar Item Request, PR, dan Grant dengan filter status, project, dan anomali (FR-19, prioritas lanjutan). Untuk sekarang, anomali Item Request dan Grant tampil di Kualitas Data, dan Item Request yang menunggu lebih dari 60 hari muncul di Perlu Perhatian Dashboard.', 'file-text');
-  tahapB('medium', 'Pengadaan Medium', 'Material & Pengadaan', 'Modul opsional (FR-20): rencana pengadaan, pengingat, perbandingan kebutuhan dan stok, serta impor rencana bulanan. Dikerjakan bila Anda memintanya dan berkas rencana bulanan serta master kebutuhan medium tersedia. Transaksi medium sudah tersinkron terpisah dari RawMat.', 'test-tube-diagonal');
 })(window, document);

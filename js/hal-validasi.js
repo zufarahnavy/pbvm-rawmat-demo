@@ -35,7 +35,7 @@
       '<div class="kartu"><div class="bilah-filter"><div class="cari-f">' + I('search') + '<input class="inp" data-f="q" placeholder="Cari barang, kode, nomor…" value="' + e(st.q || '') + '"></div><select class="inp" data-kd><option value="">Jenis masalah: semua</option>' + kodeOpsi.map(function (k) { return '<option value="' + k + '"' + (st.kd === k ? ' selected' : '') + '>' + UIX.MS[k] + ' (' + d.kode[k] + ')</option>'; }).join('') + '</select><select class="inp" data-g>' + UIX.opsiGedung(st.g, 'Gedung: semua') + '</select></div><div data-tb></div></div><div data-massal></div>' +
       (d.ir.length || d.grant.length ? '<div class="kartu jeda"><div class="kartu-kepala"><div><h2>Item Request & Grant</h2><p>Anomali dari tab Item Request dan Grant (perbaikan di sheet sumber)</p></div></div><div data-tb-ir></div></div>' : '');
     var tb = new UIX.Tabel(w.querySelector('[data-tb]'), {
-      kunci: function (r) { return r.k; }, per: 25, pilihan: tulis, kosong: 'Tidak ada masalah', kosongSub: 'Semua baris pada filter ini sudah bersih.', kosongIkon: 'circle-check', kelasBaris: function (r) { return r.lv === 'penting' ? 'sorot' : ''; },
+      ekspor: 'Validasi data', kunci: function (r) { return r.k; }, per: 25, pilihan: tulis, kosong: 'Tidak ada masalah', kosongSub: 'Semua baris pada filter ini sudah bersih.', kosongIkon: 'circle-check', kelasBaris: function (r) { return r.lv === 'penting' ? 'sorot' : ''; },
       klik: function (r) { panelKoreksi(r.k); },
       saatPilih: function (sel) { bilahMassal(w, sel.length, '<button type="button" data-m="valid">Tandai valid</button><button type="button" data-m="abaikan">Abaikan</button><button type="button" data-m="batal">Batal pilih</button>'); },
       kolom: [

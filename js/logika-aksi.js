@@ -88,9 +88,10 @@ CC.aksi('auth.boot', {
     var menu = CC.MENU.filter(function (m) { return m.roles.indexOf(me.peran) > -1; }).map(function (m) { return m.id; });
     return {
       me: me, menu: menu, versi: CC.VERSI,
-      setting: { mode: S.mode, input_aplikasi: S.input_aplikasi, tanggal_acuan: S.tanggal_acuan, hariIni: M.hariIni, interval_sinkron: +S.interval_sinkron || 30, jendela: +S.jendela_dashboard || 7, wa_supervisor: S.wa_supervisor, nama_instansi: S.nama_instansi, aturan_alokasi: S.aturan_alokasi, tahun: S.tahun_data, jarak: M.jarakBawaan },
+      setting: { mode: S.mode, input_aplikasi: S.input_aplikasi, tanggal_acuan: S.tanggal_acuan, hariIni: M.hariIni, interval_sinkron: +S.interval_sinkron || 30, jendela: +S.jendela_dashboard || 7, wa_supervisor: S.wa_supervisor, nama_instansi: S.nama_instansi, aturan_alokasi: S.aturan_alokasi, tahun: S.tahun_data, jarak: M.jarakBawaan, template: M.templateBawaan },
       namaJadwal: CC.u.unik(M.keb.map(function (k) { return k.nama; }).concat(db0().all('Project_Template').map(function (t) { return t.nama_di_jadwal; }))).sort(),
       ref: {
+        medium: db0().all('Medium_Master').filter(function (m) { return CC.u.bool(m.aktif); }).map(function (m) { return { kode: m.id, nama: m.kode_bets + ' · ' + m.nama }; }),
         gedung: M.gedung.map(function (g) { return { kode: g.kode, label: g.label, kategori: g.kategori }; }),
         material: Object.keys(M.material).map(function (k) { var m = M.material[k]; return { kd: k, nm: m.nama, sat: m.satuan, kat: m.kategori, aktif: m.aktif }; }).sort(function (a, b) { return (a.nm || '').localeCompare(b.nm || ''); }),
         project: M.project.map(function (p) { return { id: p.id, nama: p.nama, g: p.gedung, st: p.status, sb: p.sumber, mulai: p.mulaiHitung, selesai: p.selesaiHitung }; }),
@@ -175,6 +176,7 @@ CC.aksi('dash.data', {
       perhatian: { belumKonf: b.belumKonf, irMenunggu: b.irMenunggu, tanpaRM: tanpaRM, trenKonf: tren(function (t) { return CC.h.keluarRM(t) && t.sb === 'S' && t.kef === 'belum'; }), trenKeluar: tren(function (t) { return CC.h.keluarRM(t); }) },
       kesegaran: { terakhir: M.terakhir, masukTertinggal: M.masukTertinggal, sinkron: CC.h.sinkron() },
       bulanan: bulanArr,
+      medium: CC.h.medRingkas ? CC.h.medRingkas(M, acuan) : null,
       opname: { terakhir: sesi[0] ? { id: sesi[0].sesi_id, g: sesi[0].gedung, tg: sesi[0].tanggal_hitung, status: sesi[0].status } : null, menunggu: sesi.filter(function (s) { return s.status === 'diajukan'; }).length },
       agendaTerdekat: M.agenda.filter(function (a) { return a.tg >= acuan && (!g || a.g === g); }).sort(function (a, b2) { return a.tg < b2.tg ? -1 : 1; }).slice(0, 8)
     };
@@ -202,7 +204,7 @@ CC.aksi('project.list', {
     return M.project.map(function (x) {
       var po = {}; M.tahap.forEach(function (t) { if (t.pid === x.id && t.po && t.tahap !== 'KEGIATAN') { var o = po[t.po] = po[t.po] || { akhir: '' }; if (t.tg > o.akhir) o.akhir = t.tg; } });
       var nPO = Object.keys(po).length, selesaiPO = Object.keys(po).filter(function (k) { return po[k].akhir < acuan; }).length;
-      return { id: x.id, nama: x.nama, g: x.gedung, gl: CC.h.gLabel(M, x.gedung), status: x.status, sumber: x.sumber, tab: x.tab, mulai: x.mulaiHitung, selesai: x.selesaiHitung, nPO: nPO, progres: nPO ? Math.round(selesaiPO * 100 / nPO) : 0, nKeb: x.nKeb, bersama: x.gedung && perG[x.gedung] > 1 && x.status !== 'selesai', target: x.target_qty ? x.target_qty + ' ' + (x.target_satuan || '') : '', ditutup: x.ditutup, alasan: x.alasan_tutup };
+      return { id: x.id, nama: x.nama, g: x.gedung, gl: CC.h.gLabel(M, x.gedung), status: x.status, sumber: x.sumber, tab: x.tab, mulai: x.mulaiHitung, selesai: x.selesaiHitung, nPO: nPO, progres: nPO ? Math.round(selesaiPO * 100 / nPO) : 0, nKeb: x.nKeb, qKeb: CC.u.bulat(M.keb.reduce(function (a, k) { return k.pid === x.id ? a + k.q : a; }, 0)), bersama: x.gedung && perG[x.gedung] > 1 && x.status !== 'selesai', target: x.target_qty ? x.target_qty + ' ' + (x.target_satuan || '') : '', ditutup: x.ditutup, alasan: x.alasan_tutup };
     }).sort(function (a, b) { return (a.status === 'selesai') - (b.status === 'selesai') || (a.mulai || '9').localeCompare(b.mulai || '9'); });
   }
 });
@@ -236,10 +238,10 @@ CC.aksi('project.detail', {
       acuan: acuan, hari: hari, bersama: bersama, dist: dist, persiapan: persiapan, grid: { tanggal: tgl, baris: gridArr }, po: poArr, kebPO: keb.map(function (kk) { return [kk.po, kk.tg, kk.nama, kk.q]; }), trx: trx, masukGedung: masukG, saldo: saldo,
       agenda: M.agenda.filter(function (a) { return a.tg >= acuan && (a.g === x.gedung || poArr.some(function (o) { return o.kb && a.kb && u.low(o.kb) === u.low(a.kb); })); }).slice(0, 10),
       riwayat: rw.map(function (r) { return { waktu: r.waktu, user: r.username, aksi: r.aksi, alasan: r.alasan, sesudah: r.sesudah }; }),
-      batch: db.all('Project_Batch').filter(function (b) { return b.project_id === x.id && u.bool(b.aktif); }).map(function (b) { return { id: b.id, po_label: b.po_label, kode_batch: b.kode_batch, jalur: b.jalur, tanggal_r: b.tanggal_r, medium_tipe: b.medium_tipe, medium_bets: b.medium_bets }; }),
+      batch: db.all('Project_Batch').filter(function (b) { return b.project_id === x.id && u.bool(b.aktif); }).map(function (b) { return { id: b.id, po_label: b.po_label, kode_batch: b.kode_batch, jalur: b.jalur, tanggal_r: b.tanggal_r, medium_tipe: b.medium_tipe, medium_bets: b.medium_bets, status: b.status || 'rencana', target: b.target === '' || b.target === undefined ? '' : u.num(b.target), tanggal: CC.model.tglTahap(b, x.jarak || M.jarakBawaan) || {} }; }),
       template: db.all('Project_Template').filter(function (t) { return t.project_id === x.id && u.bool(t.aktif); }).map(function (t) { return { nama_di_jadwal: t.nama_di_jadwal, tahap: t.tahap, jumlah: u.num(t.jumlah) }; }),
       masalahJadwal: M.masalahJadwal.filter(function (m) { return m.pid === x.id; }),
-      ir: M.ir.filter(function (r) { return false; })
+      ir: M.ir.filter(function (r) { return r.pid === x.id; }).map(function (r) { return { id: r.id, nomor_ir: r.nomor_ir, nama: r.nama, status: r.status, submit: r.submit, terima: r.terima, ms: r.ms, menunggu: r.menunggu, umur: r.umur }; })
     };
   }
 });
@@ -247,24 +249,26 @@ CC.aksi('project.detail', {
 CC.aksi('jadwal.data', {
   roles: CC.SEMUA,
   fn: function (ctx, p) {
-    var M = CC.h.M(), u = CC.u, acuan = CC.tanggalAcuan(M.S, p), dari = p.dari || u.tambahHari(acuan, -4), hari = Math.min(62, Math.max(7, +p.hari || 21)), sampai = u.tambahHari(dari, hari - 1);
-    var g = p.gedung || '', pid = p.project || '';
-    var po = {};
+    /* Semua project sekaligus: pilihan project, gedung, dan periode diolah di browser tanpa panggilan baru. */
+    var M = CC.h.M(), u = CC.u, acuan = CC.tanggalAcuan(M.S, p);
+    var perP = {};
     M.tahap.forEach(function (t) {
-      if ((g && t.g !== g) || (pid && t.pid !== pid)) return; var pr = M.pMap[t.pid]; if (!pr || (pr.status === 'selesai' && !p.selesai)) return;
-      var k = t.pid + '|' + (t.po || t.teks); var o = po[k] = po[k] || { pid: t.pid, nama: pr.nama, g: t.g, po: t.po, kb: t.kb, jalur: t.jalur, teks: t.teks, kegiatan: t.tahap === 'KEGIATAN', sel: {} };
-      o.sel[t.tg] = t.tahap;
+      if (t.tahap === 'KEGIATAN') return;
+      var pr = perP[t.pid] = perP[t.pid] || {}, k = t.po || t.teks;
+      var o = pr[k] = pr[k] || { label: t.po || t.teks, kb: t.kb || '', jalur: t.jalur || '', st: [] };
+      o.st.push([t.tahap, t.tg]);
     });
-    var baris = Object.keys(po).map(function (k) { var o = po[k], tg = Object.keys(o.sel).sort(); o.mulai = tg[0]; o.akhir = tg[tg.length - 1]; return o; })
-      .filter(function (o) { return o.akhir >= dari && o.mulai <= sampai; }).sort(function (a, b) { return a.mulai < b.mulai ? -1 : a.mulai > b.mulai ? 1 : 0; });
-    var grid = {};
-    M.keb.forEach(function (k) { if ((g && k.g !== g) || (pid && k.pid !== pid) || k.tg < dari || k.tg > sampai) return; var pr = M.pMap[k.pid]; if (!pr || pr.status === 'selesai') return; var r = grid[k.nama] = grid[k.nama] || {}; r[k.tg] = u.bulat((r[k.tg] || 0) + k.q); });
-    return {
-      acuan: acuan, dari: dari, sampai: sampai, baris: baris,
-      grid: Object.keys(grid).sort().map(function (n) { return { nama: n, hari: grid[n] }; }),
-      masalah: M.masalahJadwal.filter(function (m) { return !pid || m.pid === pid; }).map(function (m) { m.nama = CC.h.pNama(M, m.pid); return m; }),
-      agenda: M.agenda.filter(function (a) { return (!g || !a.g || a.g === g) && a.tg >= dari && a.tg <= sampai; })
-    };
+    var gridP = {}; M.keb.forEach(function (k) { var g = gridP[k.pid] = gridP[k.pid] || {}; g[k.nama] = (g[k.nama] || 0) + k.q; });
+    var projects = M.project.map(function (x) {
+      var po = Object.keys(perP[x.id] || {}).map(function (k) { var o = perP[x.id][k]; o.st.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : CC.TAHAP.indexOf(a[0]) - CC.TAHAP.indexOf(b[0]); }); return o; })
+        .sort(function (a, b) { return (a.st[0] || [, '9'])[1] < (b.st[0] || [, '9'])[1] ? -1 : 1; });
+      var g = gridP[x.id] || {};
+      return { id: x.id, nama: x.nama, g: x.gedung, gl: CC.h.gLabel(M, x.gedung), status: x.status, sumber: x.sumber, tab: x.tab, mulai: x.mulaiHitung, selesai: x.selesaiHitung, po: po,
+        grid: Object.keys(g).sort().map(function (n) { return [n, u.bulat(g[n])]; }),
+        masalah: M.masalahJadwal.filter(function (m) { return m.pid === x.id; }).map(function (m) { return { jenis: m.jenis, detail: m.detail, baris: m.baris }; }) };
+    });
+    return { acuan: acuan, projects: projects, agenda: M.agenda.slice().sort(function (a, b) { return a.tg < b.tg ? -1 : a.tg > b.tg ? 1 : 0; }),
+      masalahLain: M.masalahJadwal.filter(function (m) { return !M.pMap[m.pid]; }).map(function (m) { return { jenis: m.jenis, detail: m.detail + (m.tab ? ' (tab ' + m.tab + ')' : '') }; }) };
   }
 });
 
@@ -667,7 +671,7 @@ CC.aksi('project.simpan', {
     batch.forEach(function (b, i) {
       var label = u.t(b.po_label) || (u.t(b.kode_batch) + (u.t(b.jalur) ? ' ' + u.t(b.jalur).toUpperCase() : ''));
       var r = { project_id: id, po_label: label, kode_batch: u.t(b.kode_batch), jalur: u.t(b.jalur).toUpperCase(), tanggal_r: b.tanggal_r, medium_tipe: u.t(b.medium_tipe), medium_bets: u.angka(b.medium_bets) === null ? '' : u.angka(b.medium_bets), aktif: 'TRUE' };
-      if (b.id && lamaB.some(function (x) { return x.id === b.id; })) { db.update('Project_Batch', b.id, r); dipakai[b.id] = 1; } else { r.id = CC.id('PB'); tambahB.push(r); }
+      if (b.id && lamaB.some(function (x) { return x.id === b.id; })) { db.update('Project_Batch', b.id, r); dipakai[b.id] = 1; } else { r.id = CC.id('PB'); r.status = 'rencana'; r.target = u.angka(b.target) === null ? '' : u.angka(b.target); r.tanggal_tahap = ''; tambahB.push(r); }
     });
     lamaB.forEach(function (b) { if (!dipakai[b.id]) db.update('Project_Batch', b.id, { aktif: 'FALSE' }); });
     if (tambahB.length) db.insert('Project_Batch', tambahB);
@@ -685,10 +689,72 @@ CC.aksi('project.simpan', {
 CC.aksi('project.ubah', {
   roles: CC.ADMIN, tulis: true,
   fn: function (ctx, p) {
-    var M = CC.h.M(), db = CC.env.db, lama = db.get('Master_Project', p.id); if (!lama) throw CC.galat('NOT_FOUND', 'Project tidak ditemukan.');
-    var patch = {}; if (p.gedung !== undefined) { var g = p.gedung === '' ? '' : CC.h.gedungKode(M, p.gedung); patch.gedung = g; }
-    if (p.status && ['rencana', 'aktif', 'selesai'].indexOf(p.status) > -1) patch.status = p.status; if (p.catatan !== undefined) patch.catatan = CC.u.t(p.catatan);
-    db.update('Master_Project', p.id, patch); CC.riwayat(ctx, 'project_ubah', 'Project', p.id, { gedung: lama.gedung, status: lama.status }, patch, p.alasan || ''); return { ok: true };
+    var M = CC.h.M(), db = CC.env.db, u = CC.u, lama = db.get('Master_Project', p.id); if (!lama) throw CC.galat('NOT_FOUND', 'Project tidak ditemukan.');
+    var patch = {}, f = {};
+    if (p.gedung !== undefined) { var g = p.gedung === '' || p.gedung === 'lain' ? '' : CC.h.gedungKode(M, p.gedung); if (p.gedung && p.gedung !== 'lain' && !g) f.gedung = 'Gedung tidak dikenal.'; patch.gedung = g; }
+    if (p.nama !== undefined && lama.sumber !== 'jadwal') { if (!u.t(p.nama)) f.nama = 'Nama project wajib diisi.'; else patch.nama = u.t(p.nama); }
+    if (p.status && ['rencana', 'aktif', 'selesai'].indexOf(p.status) > -1) patch.status = p.status;
+    if (p.catatan !== undefined) patch.catatan = u.t(p.catatan);
+    if (p.target_qty !== undefined) { var q = u.angka(p.target_qty); if (u.t(p.target_qty) && q === null) f.target_qty = 'Target harus angka.'; patch.target_qty = q === null ? '' : q; }
+    if (p.target_satuan !== undefined) patch.target_satuan = u.t(p.target_satuan);
+    if (p.target_catatan !== undefined) patch.target_catatan = u.t(p.target_catatan);
+    if (Object.keys(f).length) throw CC.galat('VALIDATION', 'Periksa isian project.', f);
+    var sebelum = {}; Object.keys(patch).forEach(function (k) { sebelum[k] = lama[k]; });
+    db.update('Master_Project', p.id, patch); CC.riwayat(ctx, 'project_ubah', 'Project', p.id, sebelum, patch, p.alasan || ''); return { ok: true };
+  }
+});
+/* Satu Production Order project aplikasi: tambah (Tanggal R + jarak tahap) atau ubah kode, target, status, dan tanggal per tahap. */
+CC.aksi('project.po', {
+  roles: CC.ADMIN, tulis: true,
+  fn: function (ctx, p) {
+    var M = CC.h.M(), db = CC.env.db, u = CC.u, x = db.get('Master_Project', p.id), re = /^\d{4}-\d{2}-\d{2}$/, f = {};
+    if (!x) throw CC.galat('NOT_FOUND', 'Project tidak ditemukan.');
+    if (x.sumber === 'jadwal') throw CC.galat('VALIDATION', 'Project dari tab jadwal diubah lewat sheet, atau adopsi dulu ke aplikasi.');
+    var semua = db.all('Project_Batch').filter(function (b) { return b.project_id === x.project_id && u.bool(b.aktif); });
+    var lama = p.po ? semua.filter(function (b) { return b.id === p.po; })[0] : null;
+    if (p.po && !lama) throw CC.galat('NOT_FOUND', 'Production Order tidak ditemukan.');
+    var kb = u.t(p.kode_batch !== undefined ? p.kode_batch : lama && lama.kode_batch), jalur = u.t(p.jalur !== undefined ? p.jalur : lama && lama.jalur).toUpperCase();
+    if (!kb) f.kode_batch = 'Kode PO / batch wajib diisi.';
+    var status = p.status || (lama && lama.status) || 'rencana'; if (['rencana', 'berjalan', 'selesai', 'batal'].indexOf(status) === -1) f.status = 'Status PO tidak dikenal.';
+    var target = p.target === undefined ? (lama ? lama.target : '') : (u.t(p.target) === '' ? '' : u.angka(p.target)); if (target === null) f.target = 'Target harus angka.';
+    var row = { kode_batch: kb, jalur: jalur, status: status, target: target, po_label: kb + (jalur ? ' ' + jalur : '') };
+    if (p.tanggal) {
+      var tt = {}; CC.TAHAP.forEach(function (tp) { var v = u.t(p.tanggal[tp]); if (!v) return; if (!re.test(v)) f['tgl_' + tp] = 'Tanggal ' + tp + ' tidak valid.'; else tt[tp] = v; });
+      if (!Object.keys(tt).length) f.tanggal = 'Isi minimal satu tanggal tahap.';
+      row.tanggal_tahap = JSON.stringify(tt); row.tanggal_r = tt.R || tt[CC.TAHAP.filter(function (tp) { return tt[tp]; })[0]] || '';
+    } else if (!lama) {
+      if (!re.test(p.tanggal_r || '')) f.tanggal_r = 'Tanggal R wajib diisi.';
+      row.tanggal_r = p.tanggal_r; row.tanggal_tahap = '';
+    }
+    if (p.medium_tipe !== undefined) row.medium_tipe = u.t(p.medium_tipe);
+    if (p.medium_bets !== undefined) row.medium_bets = u.angka(p.medium_bets) === null ? '' : u.angka(p.medium_bets);
+    if (kb && semua.some(function (b) { return b.id !== (lama && lama.id) && u.low(b.po_label) === u.low(row.po_label) && u.low(b.status) !== 'batal'; })) f.kode_batch = 'PO "' + row.po_label + '" sudah ada di project ini.';
+    if (Object.keys(f).length) throw CC.galat('VALIDATION', 'Periksa isian Production Order.', f);
+    if (lama) {
+      var sebelum = { kode_batch: lama.kode_batch, status: lama.status, target: lama.target, tanggal: CC.model.tglTahap(lama, u.json(x.jarak_tahap, null) || M.jarakBawaan) };
+      db.update('Project_Batch', lama.id, row);
+      CC.riwayat(ctx, 'po_ubah', 'Project', x.project_id, sebelum, { po: row.po_label, status: status, target: target, tanggal: p.tanggal || '' }, p.alasan || 'ubah PO ' + row.po_label);
+      return { id: lama.id };
+    }
+    row.id = CC.id('PB'); row.project_id = x.project_id; row.aktif = 'TRUE'; if (row.medium_tipe === undefined) row.medium_tipe = ''; if (row.medium_bets === undefined) row.medium_bets = '';
+    db.insert('Project_Batch', [row]);
+    CC.riwayat(ctx, 'po_tambah', 'Project', x.project_id, '', { po: row.po_label, tanggal_r: row.tanggal_r, target: target, medium: row.medium_tipe }, p.alasan || 'tambah PO ' + row.po_label);
+    return { id: row.id };
+  }
+});
+/* Kebutuhan RawMat per batch per tahap (template) project aplikasi: diganti seluruhnya. */
+CC.aksi('project.template', {
+  roles: CC.ADMIN, tulis: true,
+  fn: function (ctx, p) {
+    var db = CC.env.db, u = CC.u, x = db.get('Master_Project', p.id); if (!x) throw CC.galat('NOT_FOUND', 'Project tidak ditemukan.');
+    if (x.sumber === 'jadwal') throw CC.galat('VALIDATION', 'Project dari tab jadwal diubah lewat sheet, atau adopsi dulu ke aplikasi.');
+    var lama = db.all('Project_Template').filter(function (t) { return t.project_id === x.project_id && u.bool(t.aktif); });
+    lama.forEach(function (t) { db.update('Project_Template', t.id, { aktif: 'FALSE' }); });
+    var baru = [];
+    (p.template || []).forEach(function (t) { var q = u.angka(t.jumlah); if (!u.t(t.nama_di_jadwal) || !q || q < 0 || CC.TAHAP.indexOf(t.tahap) === -1) return; baru.push({ id: CC.id('TP'), project_id: x.project_id, nama_di_jadwal: u.t(t.nama_di_jadwal), tahap: t.tahap, jumlah: q, aktif: 'TRUE' }); });
+    if (baru.length) db.insert('Project_Template', baru);
+    CC.riwayat(ctx, 'template_ubah', 'Project', x.project_id, { baris: lama.length }, { baris: baru.length, material: u.unik(baru.map(function (t) { return t.nama_di_jadwal; })).length }, p.alasan || 'ubah kebutuhan RawMat per tahap');
+    return { baris: baru.length };
   }
 });
 CC.aksi('project.tutup', {
@@ -708,12 +774,12 @@ CC.aksi('project.adopsi', {
     if (x.sumber !== 'jadwal') throw CC.galat('VALIDATION', 'Project ini sudah dikelola aplikasi.');
     var tahap = M.tahap.filter(function (t) { return t.pid === x.id && t.po && t.tahap !== 'KEGIATAN'; }), perPO = u.kelompok(tahap, function (t) { return t.po; });
     var jarakKumpul = {}, batch = [];
-    Object.keys(perPO).forEach(function (po) { var r = perPO[po].filter(function (t) { return t.tahap === 'R'; }).sort(function (a, b) { return a.tg < b.tg ? -1 : 1; })[0] || perPO[po].sort(function (a, b) { return a.tg < b.tg ? -1 : 1; })[0]; batch.push({ po: po, kb: r.kb, jalur: r.jalur, r: r.tg }); perPO[po].forEach(function (t) { (jarakKumpul[t.tahap] = jarakKumpul[t.tahap] || []).push(u.selisihHari(r.tg, t.tg)); }); });
+    Object.keys(perPO).forEach(function (po) { var r = perPO[po].filter(function (t) { return t.tahap === 'R'; }).sort(function (a, b) { return a.tg < b.tg ? -1 : 1; })[0] || perPO[po].sort(function (a, b) { return a.tg < b.tg ? -1 : 1; })[0]; var tt = {}; perPO[po].forEach(function (t) { if (!tt[t.tahap]) tt[t.tahap] = t.tg; }); batch.push({ po: po, kb: r.kb, jalur: r.jalur, r: r.tg, tt: tt }); perPO[po].forEach(function (t) { (jarakKumpul[t.tahap] = jarakKumpul[t.tahap] || []).push(u.selisihHari(r.tg, t.tg)); }); });
     var jarak = {}; CC.TAHAP.forEach(function (t) { var a = (jarakKumpul[t] || []).sort(function (q, w) { return q - w; }); jarak[t] = a.length ? a[Math.floor(a.length / 2)] : M.jarakBawaan[t]; });
     var keb = M.keb.filter(function (k) { return k.pid === x.id; }), nB = Math.max(1, batch.length), templ = {};
     keb.forEach(function (k) { var t = k.tahap || 'R'; var key = k.nama + '|' + t; templ[key] = (templ[key] || 0) + k.q; });
     db.update('Master_Project', x.id, { sumber: 'diadopsi', jarak_tahap: JSON.stringify(jarak) });
-    db.insert('Project_Batch', batch.map(function (b) { return { id: CC.id('PB'), project_id: x.id, po_label: b.po, kode_batch: b.kb || b.po, jalur: b.jalur || '', tanggal_r: b.r, medium_tipe: '', medium_bets: '', aktif: 'TRUE' }; }));
+    db.insert('Project_Batch', batch.map(function (b) { return { id: CC.id('PB'), project_id: x.id, po_label: b.po, kode_batch: b.kb || b.po, jalur: b.jalur || '', tanggal_r: b.r, medium_tipe: '', medium_bets: '', aktif: 'TRUE', status: 'rencana', target: '', tanggal_tahap: JSON.stringify(b.tt) }; }));
     var tRows = Object.keys(templ).map(function (k) { var i = k.lastIndexOf('|'); return { id: CC.id('TP'), project_id: x.id, nama_di_jadwal: k.slice(0, i), tahap: k.slice(i + 1), jumlah: u.bulat(templ[k] / nB, 3), aktif: 'TRUE' }; });
     if (tRows.length) db.insert('Project_Template', tRows);
     CC.riwayat(ctx, 'project_adopsi', 'Project', x.id, { sumber: 'jadwal' }, { sumber: 'diadopsi', po: batch.length, template: tRows.length }, 'Diadopsi dari ' + x.tab);

@@ -1,13 +1,15 @@
-# Panduan Instalasi — Monitoring Raw Material PBVM v2 (Tahap A)
+# Panduan Instalasi — Monitoring Raw Material PBVM v2.2.0
 
 Aplikasi ini terdiri dari dua bagian:
 
 | Bagian | Isi | Dipasang di |
 |---|---|---|
-| **Backend** | 6 berkas: `appsscript.json`, `Kode.gs`, `Logika_1_Inti.gs`, `Logika_2_Sinkron.gs`, `Logika_3_Model.gs`, `Logika_4_Aksi.gs` | Google Apps Script (akun Google pemilik aplikasi) |
+| **Backend** | 7 berkas: `appsscript.json`, `Kode.gs`, `Logika_1_Inti.gs`, `Logika_2_Sinkron.gs`, `Logika_3_Model.gs`, `Logika_4_Aksi.gs`, `Logika_5_Pengadaan.gs` | Google Apps Script (akun Google pemilik aplikasi) |
 | **Frontend** | Isi berkas `pbvm-rawmat.zip` (folder ini) | GitHub Pages |
 
 Perkiraan waktu: 45–60 menit. Kerjakan di laptop.
+
+> **Sudah memasang versi sebelumnya (Tahap A)?** Langsung ke bagian **E. Memperbarui dari versi sebelumnya**.
 
 > **Mode demo.** Selama `js/config.js` belum diisi alamat backend, aplikasi berjalan dalam mode demo dengan data contoh di peramban. Akun demo: `supervisor`, `staf1`, `manajemen`, semuanya dengan PIN `123456`. Anda juga bisa membuka mode demo kapan saja dengan menambahkan `?demo=1` di alamat.
 
@@ -25,7 +27,7 @@ Perkiraan waktu: 45–60 menit. Kerjakan di laptop.
 2. Ganti nama proyek menjadi **Monitoring RawMat PBVM Backend**.
 3. **⚙ Setelan proyek** → centang **Tampilkan file manifes "appsscript.json" di editor**.
 
-### A3. Tempel 6 berkas backend (urutan ini wajib)
+### A3. Tempel 7 berkas backend (urutan ini wajib)
 | No | Berkas | Cara |
 |---|---|---|
 | 1 | `appsscript.json` | Sudah ada. Ganti seluruh isinya. |
@@ -34,6 +36,7 @@ Perkiraan waktu: 45–60 menit. Kerjakan di laptop.
 | 4 | `Logika_2_Sinkron.gs` | idem |
 | 5 | `Logika_3_Model.gs` | idem |
 | 6 | `Logika_4_Aksi.gs` | idem |
+| 7 | `Logika_5_Pengadaan.gs` | idem |
 
 Simpan setiap berkas (**Ctrl+S**). Nomor di nama berkas menjaga urutan muat yang benar; jangan diganti.
 
@@ -73,7 +76,7 @@ Buat repository **Public** di <https://github.com/new> tanpa README. Buka PowerS
 ```bash
 git init
 git add .
-git commit -m "Monitoring RawMat PBVM v2.0.0-A"
+git commit -m "Monitoring RawMat PBVM v2.2.0"
 git branch -M main
 git remote add origin https://github.com/USERNAME/pbvm-rawmat.git
 git push -u origin main
@@ -93,6 +96,21 @@ Repository → **Settings → Pages** → Source **Deploy from a branch** → Br
 5. **Material & Stok → Stok awal → Impor stok awal dari Excel** (atau mulai sesi **Stok Opname** pertama). Tanpa stok awal, status material = "Data stok belum ada".
 6. **Pengaturan → Aturan aplikasi**: isi **WA supervisor** (untuk draf WA), cek ambang hari dan jam kerja.
 7. Tuntaskan **Validasi Data** (masalah Penting) dan **Penautan Project** sebelum go-live. Go-live di **Koneksi & Sinkron** (ketik GO-LIVE).
+8. **Project & Production Order → Kebutuhan per tahap**: aplikasi sudah memuat template bawaan dari aplikasi trial (TC75, TC225, DME 1L, NaHCO3, FBS, CF1, Triple Select, PBS 1L, MEDIA, DME 20L, M-199E 1L). Periksa angkanya dan ubah bila berbeda.
+
+### C2. Item Request & PR
+Halaman **Item Request & PR** membaca tab Item Request, PR, dan Grant dari spreadsheet Transaksi (baca saja). Agar Item Request tampil di project yang benar, tambahkan kolom **Project** di tab Item Request (isi nama project persis seperti di aplikasi). Status kosong ditampilkan "Belum diisi"; anomali tanggal ditandai, nilai aslinya tidak diubah.
+
+### C3. Pengadaan Medium (opsional)
+Modul ini tidak menghalangi fitur lain. Bila ingin dipakai:
+1. **Pengadaan Medium → Master kebutuhan → Muat master contoh dari aplikasi trial** (nPOL2, 1 bets = 400 L), atau **Master tipe lain** untuk membuat tabel sendiri. Setiap perubahan lewat **Buat revisi** menjadi versi baru; versi lama tetap tersimpan.
+2. Buka project aplikasi → tab **Item Request & Medium** → per Production Order pilih master dan jumlah bets → **Hitung & tinjau** → **Simpan perhitungan**.
+3. **Pengadaan Medium → Kebutuhan PO → Jadikan rencana pengadaan**. Item rencana dikelola di **Ringkasan & daftar** (status, jumlah dipesan, perkiraan datang, penerimaan). Petakan setiap item ke kode material agar bisa dibandingkan dengan stok dan dicatat masuk stok.
+4. Rencana dan pesanan **tidak pernah** dihitung sebagai stok. Stok hanya bertambah dari penerimaan yang dicentang **Catat sebagai transaksi masuk stok**.
+5. Tab **Impor Excel bulanan** menunggu berkas contoh dari client; pembacanya dibuat setelah susunan kolom berkas diketahui.
+
+### C4. Ekspor & laporan
+Setiap tabel utama punya tombol **Excel** dan **PDF** (semua baris sesuai filter). Di Detail Project, **Laporan PDF** bisa diunduh atau **disimpan ke Google Drive** (folder **Monitoring RawMat/Laporan**, dibuat otomatis saat pertama dipakai).
 
 ## D. Pasang di HP (PWA)
 Android/Chrome: menu ⋮ → **Instal aplikasi**. iPhone/Safari: **Bagikan → Tambahkan ke Layar Utama**.
@@ -105,6 +123,7 @@ Android/Chrome: menu ⋮ → **Instal aplikasi**. iPhone/Safari: **Bagikan → T
 - Tab `Pengguna`, `Setting`, `Riwayat` dilindungi. **Jangan bagikan spreadsheet database** ke pengguna aplikasi, dan jangan menambah editor proyek Apps Script sembarangan (editor bisa melihat Script Properties).
 - Unduhan cadangan JSON tidak memuat kolom PIN.
 - Bila curiga token bocor: jalankan `rotasiKunciToken` (semua pengguna login ulang).
+- ID folder Laporan (`FOLDER_LAPORAN_ID`) juga disimpan di Script Properties. Laporan PDF tidak memuat PIN atau rahasia apa pun.
 
 ## Fungsi editor (Apps Script → pilih fungsi → ▷ Jalankan)
 | Fungsi | Kegunaan |
@@ -116,6 +135,13 @@ Android/Chrome: menu ⋮ → **Instal aplikasi**. iPhone/Safari: **Bagikan → T
 | `matikanPemicuHangat` / `nyalakanPemicuHangat` | Hemat kuota pemicu (akun gratis ±90 menit/hari) |
 | `rotasiKunciToken` | Keluarkan semua sesi |
 | `cekPerforma` | Ringkasan cache & versi data |
+
+## E. Memperbarui dari versi sebelumnya (Tahap A → v2.2.0)
+1. **Backend:** ganti isi `Kode.gs` dan `Logika_1` sampai `Logika_4` dengan berkas baru, lalu tambah skrip baru **`Logika_5_Pengadaan`** dan tempel isinya. `appsscript.json` tidak berubah.
+2. **Deploy → Kelola deployment → ✏ → Versi: Versi baru → Deploy** (URL `/exec` tetap sama).
+3. Tab baru (`Medium_*`) dan kolom baru di `Project_Batch` dibuat otomatis saat pertama dipakai. Bila ingin langsung terlihat di spreadsheet database, jalankan `setupAplikasi` (aman diulang; data dan rahasia tidak ditimpa).
+4. **Frontend:** salin isi ZIP baru ke folder repository Anda, **kecuali `js/config.js`** (biarkan berkas lama yang sudah berisi URL `/exec`). Lalu `git add .` → `git commit -m "v2.2.0"` → `git push`.
+5. Buka aplikasi dan tekan **Ctrl+Shift+R**. Versi di kiri bawah sidebar harus **v2.2.0**.
 
 ## Memperbarui aplikasi
 - **Backend berubah:** tempel isi baru → **Deploy → Kelola deployment → ✏ → Versi: Versi baru → Deploy** (URL tetap). Jalankan `setupAplikasi` bila ada tab/kolom baru.
@@ -132,3 +158,6 @@ Android/Chrome: menu ⋮ → **Instal aplikasi**. iPhone/Safari: **Bagikan → T
 | "Akun terkunci sementara" | Tunggu 15 menit atau Admin **Reset PIN**. Admin sendiri: `resetPinAdmin`. |
 | Data yang diedit langsung di spreadsheet database belum tampil | Jalankan `bersihkanCache`. |
 | Kuota pemicu habis | `matikanPemicuHangat`; sinkron otomatis saat aplikasi dibuka tetap berjalan. |
+| "Simpan ke Drive tidak tersedia di mode demo" | Wajar di mode demo. Setelah tersambung ke backend, laporan tersimpan di folder Monitoring RawMat/Laporan. Unduh PDF tetap bisa di mode demo. |
+| Item Request tidak muncul di project | Kolom **Project** belum ada di tab Item Request, atau namanya berbeda dari nama project di aplikasi (kolom Project di tabel menandai "tidak dikenal"). |
+| Kebutuhan Medium PO tidak dihitung | PO belum punya tipe/master medium. Atur di Detail Project → tab Item Request & Medium. |

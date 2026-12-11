@@ -5,7 +5,7 @@
  * (adaptor server di Kode.gs, adaptor demo di js/demo.js, adaptor uji Node).
  * ===================================================================== */
 var CC = (typeof CC !== 'undefined' && CC) ? CC : {};
-CC.VERSI = '2.0.0-A';
+CC.VERSI = '2.2.0';
 CC.A = CC.A || {};
 
 /* ------------------------------------------------------------------ */
@@ -17,7 +17,7 @@ CC.SKEMA = {
   Master_Gedung: { key: 'kode', kolom: ['kode', 'label', 'kategori', 'lantai', 'pola_nama', 'urutan', 'aktif'] },
   Aturan: { key: 'id', kolom: ['id', 'jenis', 'pola', 'nilai', 'keterangan', 'aktif', 'dibuat_oleh', 'waktu'] },
   Master_Project: { key: 'project_id', kolom: ['project_id', 'nama', 'gedung', 'status', 'sumber', 'tab_jadwal', 'tgl_mulai', 'tgl_selesai', 'target_qty', 'target_satuan', 'target_catatan', 'jarak_tahap', 'ditutup_pada', 'alasan_tutup', 'catatan', 'dibuat_oleh', 'waktu'] },
-  Project_Batch: { key: 'id', kolom: ['id', 'project_id', 'po_label', 'kode_batch', 'jalur', 'tanggal_r', 'medium_tipe', 'medium_bets', 'aktif'] },
+  Project_Batch: { key: 'id', kolom: ['id', 'project_id', 'po_label', 'kode_batch', 'jalur', 'tanggal_r', 'medium_tipe', 'medium_bets', 'aktif', 'status', 'target', 'tanggal_tahap'] },
   Project_Template: { key: 'id', kolom: ['id', 'project_id', 'nama_di_jadwal', 'tahap', 'jumlah', 'aktif'] },
   Master_Material: { key: 'kode', kolom: ['kode', 'nama_erp', 'satuan_baku', 'kategori', 'stok_min', 'alias_jadwal', 'aktif', 'catatan', 'waktu'] },
   Alias_Material: { key: 'id', kolom: ['id', 'project_id', 'nama_di_jadwal', 'kode_material', 'aktif'] },
@@ -70,7 +70,8 @@ CC.SETTING_BAWAAN = [
   ['tanggal_ambigu', 'otomatis', 'otomatis = ikuti pola tab & label bulan; tandai = selalu tandai ambigu'],
   ['wa_supervisor', '', 'Nomor WA supervisor untuk draf pesan (opsional)'],
   ['nama_instansi', 'Dept. PBVM', 'Nama unit'],
-  ['jarak_tahap_bawaan', '', 'JSON offset hari per tahap dari R; kosong = pola Jadwal FBS GAMMA']
+  ['jarak_tahap_bawaan', '', 'JSON offset hari per tahap dari R; kosong = pola Jadwal FBS GAMMA'],
+  ['template_tahap_bawaan', '{"TC75":{"R":1},"TC225":{"R":2},"DME 1L":{"R":1,"P1":1,"P2":1,"P3":1,"P4":2,"P5":3},"NaHCO3":{"R":1,"P1":1,"P2":1,"P3":1,"P4":1,"P5":1},"FBS":{"R":1,"P1":1,"P2":1,"P3":1,"P4":1,"P5":1},"CF1":{"P1":2,"P2":2,"P3":2,"P4":2,"P5":3},"Triple Select":{"P1":1,"P2":1,"P3":1,"P4":1,"P5":1,"I":1},"PBS 1L":{"P1":1,"P2":1,"P3":1,"P4":1,"P5":1,"I":1},"MEDIA":{"P5":3},"DME 20L":{"P5":1},"M-199E 1L":{"I":4,"H":1}}', 'JSON jumlah RawMat per batch per tahap untuk isian awal form Buat Project (pola FBS GAMMA, sama dengan aplikasi trial)']
 ];
 
 CC.GEDUNG_BAWAAN = [

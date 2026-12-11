@@ -25,7 +25,7 @@
           '<div class="kartu jeda"><div class="kartu-kepala"><div><h2>Daftar Kesiapan Material</h2><p>Klik baris untuk melihat grafik proyeksinya · jendela ' + F.tgl(d.acuan) + ' – ' + F.tgl(F.tambahHari(d.acuan, d.hari - 1)) + '</p></div><span class="redup kecil-t">' + d.baris.length + ' material</span></div><div data-tb></div>' +
           '<div class="banner info" style="margin:0 16px 16px">' + I('info') + '<span class="tumbuh kecil-t">' + e(d.aturan) + ' Status dinilai berurutan: Data stok belum ada → Kurang → Kurang di gedung → Pas → Siap.</span></div></div>';
         var tb = new UIX.Tabel(ctx.el.querySelector('[data-tb]'), {
-          kunci: function (r) { return r.key; }, per: 50, kosong: 'Tidak ada kebutuhan material', kosongSub: 'Belum ada kebutuhan dalam jendela ini untuk gedung/project terpilih.',
+          ekspor: 'Kesiapan material', kunci: function (r) { return r.key; }, per: 50, kosong: 'Tidak ada kebutuhan material', kosongSub: 'Belum ada kebutuhan dalam jendela ini untuk gedung/project terpilih.',
           kelasBaris: function (r) { return (r.key === (pilih || {}).key ? 'pilih ' : '') + (r.status === 'kurang' ? 'sorot' : ''); },
           klik: function (r) { st.mat = r.key; ctx.segar(); },
           kolom: [

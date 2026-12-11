@@ -1,36 +1,118 @@
-/* Jadwal Produksi & Detail Jadwal (FR-16) */
+/* Jadwal Produksi & Detail Jadwal (FR-16) — tata letak mengikuti aplikasi trial:
+ * satu project dipilih, bagan Gantt per Production Order, Grid RawMat (total per item),
+ * Detail Jadwal Harian per hari. Periode (Seluruh project / Harian / Bulanan / Tahunan /
+ * Rentang bulan) berlaku untuk Gantt dan Detail Jadwal Harian. Semua data datang dari
+ * satu panggilan jadwal.data, jadi ganti project/periode/gedung tidak memanggil server. */
 (function (W, D) {
   'use strict';
   var UI = MR.UI, e = MR.U.e, F = UIX.F, G = UIX.G;
-  function param(st) { return { gedung: st.gedung || '', project: st.project || '', dari: st.dari || '', hari: st.hari || 21, selesai: !!st.selesai }; }
+  var BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var MODE = [['proyek', 'Seluruh periode project'], ['harian', 'Harian'], ['bulanan', 'Bulanan'], ['tahunan', 'Tahunan'], ['rentang', 'Rentang bulan']];
+
+  function akhirBulan(ym) { var p = ym.split('-'), d = new Date(Date.UTC(+p[0], +p[1], 0)); return ym + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  function geserBulan(ym, n) { var p = ym.split('-'), m = +p[0] * 12 + (+p[1] - 1) + n; return Math.floor(m / 12) + '-' + ('0' + (m % 12 + 1)).slice(-2); }
+  function selisihBulan(a, b) { var x = a.split('-'), y = b.split('-'); return (+y[0] * 12 + +y[1]) - (+x[0] * 12 + +x[1]); }
+  /* Rentang tanggal [dari, sampai] untuk periode yang dipilih */
+  function rentang(per, p, acuan) {
+    if (per.mode === 'harian') return [per.tg, per.tg];
+    if (per.mode === 'bulanan') return [per.bln + '-01', akhirBulan(per.bln)];
+    if (per.mode === 'tahunan') return [per.thn + '-01-01', per.thn + '-12-31'];
+    if (per.mode === 'rentang') { var a = per.dari <= per.sampai ? per.dari : per.sampai, b = per.dari <= per.sampai ? per.sampai : per.dari; return [a + '-01', akhirBulan(b)]; }
+    return p && p.mulai ? [p.mulai, p.selesai || p.mulai] : [acuan, F.tambahHari(acuan, 30)];
+  }
+  function labelRentang(r) { return r[0] === r[1] ? F.hari(r[0]) + ', ' + F.tgl(r[0]) : F.tglP(r[0]) + (r[0].slice(0, 4) !== r[1].slice(0, 4) ? ' ' + r[0].slice(0, 4) : '') + ' – ' + F.tgl(r[1]); }
+  function opsiBulan(v) { return BULAN.map(function (b, i) { var m = ('0' + (i + 1)).slice(-2); return '<option value="' + m + '"' + (v === m ? ' selected' : '') + '>' + b + '</option>'; }).join(''); }
+  function opsiTahun(tahun, v) { return tahun.map(function (y) { return '<option' + (String(y) === String(v) ? ' selected' : '') + '>' + y + '</option>'; }).join(''); }
+  function warnaG(g) { return /43/.test(g || '') ? 'g43' : /36/.test(g || '') ? 'g36' : 'glain'; }
+  function statusP(p, acuan) {
+    if (p.status === 'selesai') return ['Selesai', 'abu'];
+    if (p.mulai && p.mulai > acuan) return ['Akan datang', 'info'];
+    if (p.selesai && p.selesai < acuan) return ['Lewat jadwal · belum ditutup', 'warn'];
+    return ['Berjalan', 'ok'];
+  }
+  function sumberLabel(p) { return p.status === 'selesai' ? 'Project selesai' : p.sumber === 'jadwal' ? 'Dari spreadsheet · baca saja' : 'Dibuat di aplikasi'; }
+
   MR.Router.daftar('jadwal', {
     judul: 'Jadwal Produksi', kerangka: 'tabel',
-    muat: function () { return [['jadwal.data', param({})]]; },
+    muat: function () { return [['jadwal.data', {}]]; },
     render: function (ctx) {
       var st = ctx.st;
-      return Q('jadwal.data', param(st)).then(function (d) {
+      return Q('jadwal.data', {}).then(function (d) {
         if (ctx.basi()) return;
-        var hari = []; for (var x = d.dari; x <= d.sampai; x = F.tambahHari(x, 1)) hari.push(x);
-        var hi = F.hariIni(), pilihTg = st.tg && st.tg >= d.dari && st.tg <= d.sampai ? st.tg : (hi >= d.dari && hi <= d.sampai ? hi : d.dari);
-        var bulan = {}; hari.forEach(function (t) { var b = t.slice(0, 7); bulan[b] = (bulan[b] || 0) + 1; });
-        var agendaHari = d.agenda.filter(function (a) { return a.tg === pilihTg; }), perG = {};
-        agendaHari.forEach(function (a) { (perG[a.g || '-'] = perG[a.g || '-'] || []).push(a); });
-        ctx.el.innerHTML = UIX.kepala({ remah: ['Jadwal & Project', 'Jadwal Produksi'], judul: 'Jadwal Produksi', sub: 'Lini masa Production Order, masalah jadwal, agenda harian, dan kebutuhan RawMat harian.', aksi: UIX.segGedung(st.gedung) }) +
-          '<div class="kartu pad baris-f bungkus" style="gap:12px;align-items:flex-end"><div class="fld" style="width:240px"><label>Project</label><select class="inp" data-f2="project">' + UIX.opsiProject(st.project, 'Semua project', st.gedung, st.selesai) + '</select></div><div class="fld" style="width:170px"><label>Mulai dari</label><input type="date" class="inp" data-f2="dari" value="' + e(d.dari) + '"></div><div class="fld" style="width:130px"><label>Rentang</label><select class="inp" data-f2="hari">' + [14, 21, 28, 42, 62].map(function (h) { return '<option value="' + h + '"' + (+(st.hari || 21) === h ? ' selected' : '') + '>' + h + ' hari</option>'; }).join('') + '</select></div>' +
-          '<button type="button" class="btn" data-a="geser" data-n="-7">' + I('chevron-left') + '7 hari</button><button type="button" class="btn" data-a="geser" data-n="7">7 hari' + I('chevron-right') + '</button><button type="button" class="btn hantu" data-a="hariini">Hari ini</button><label class="sakelar kecil-t"><input type="checkbox" data-f2="selesai"' + (st.selesai ? ' checked' : '') + '><i></i>Project selesai</label></div>' +
-          '<div class="kartu jeda"><div class="kartu-kepala"><div class="baris-f">' + I('clipboard-list') + '<h2>Lini Masa Production Order</h2></div><div class="legenda">' + ['R', 'P1', 'P3', 'P5', 'I', 'H'].map(function (t) { return '<span><span class="tahap ' + t + '" style="min-width:24px;height:18px;font-size:10px">' + t + '</span></span>'; }).join('') + '<span><i style="background:color-mix(in srgb,var(--merek) 25%,transparent)"></i>Hari ini</span></div></div>' +
-          (d.baris.length ? '<div class="tabel-wadah" style="max-height:560px;overflow:auto"><table class="lini"><thead><tr><th class="po" rowspan="2">Production Order</th>' + Object.keys(bulan).map(function (b) { return '<th colspan="' + bulan[b] + '" style="height:28px;border-left:1px solid var(--garis)">' + F.bulan(b).toUpperCase() + '</th>'; }).join('') + '</tr><tr>' + hari.map(function (t) { return '<th class="' + (t === hi ? 'hari-ini' : '') + '"' + (t === hi ? ' style="color:var(--merek-tua);font-weight:700"' : '') + '>' + (+t.slice(8)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            d.baris.map(function (r) { return '<tr><td class="po"><b>' + e(r.kegiatan ? r.teks : r.po) + '</b><small>' + e(r.nama) + ' · ' + e(F.gL(r.g)) + (r.jalur ? ' · ' + e(r.jalur) : '') + '</small></td>' + hari.map(function (t) { var tp = r.sel[t]; return '<td class="' + (t === hi ? 'hari-ini' : '') + '">' + (tp ? '<span class="tahap ' + (tp === 'KEGIATAN' ? 'KEG' : e(tp)) + '" data-tt="' + e('<b>' + (r.po || r.teks) + '</b><br>' + (tp === 'KEGIATAN' ? 'Kegiatan' : 'Tahap ' + tp) + ' · ' + F.tgl(t)) + '">' + (tp === 'KEGIATAN' ? '•' : e(tp)) + '</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' : UI.kosong('Tidak ada Production Order pada rentang ini', 'Geser rentang tanggal atau pilih project lain.', '', 'calendar-days')) + '</div>' +
-          '<div class="grid g2 jeda"><div class="kartu"><div class="kartu-kepala"><div class="baris-f">' + I('triangle-alert') + '<h2>Masalah jadwal</h2></div><span class="pil kecil ' + (d.masalah.length ? 'bahaya' : 'ok') + '">' + d.masalah.length + '</span></div><div class="kartu-isi">' +
-          (d.masalah.length ? d.masalah.map(function (m) { var w = /ganda|tak dikenal|tidak cocok/i.test(m.jenis) ? 'bahaya' : 'warn'; return '<div class="banner ' + w + '" style="margin-bottom:8px;align-items:flex-start">' + I(/RawMat/.test(m.jenis) ? 'building-2' : /ketik/i.test(m.jenis) ? 'pencil' : 'circle-alert') + '<span class="tumbuh"><b>' + e(m.jenis) + '</b> · ' + e(m.nama) + '<br><span class="kecil-t">' + e(m.detail) + (m.baris ? ' (baris ' + e(m.baris) + ')' : '') + '</span></span></div>'; }).join('') + '<p class="redup kecil-t">Perbaiki di sheet Jadwal Preparasi; masalah hilang setelah sinkron berikutnya.</p>' : '<p class="redup">Tidak ada masalah jadwal.</p>') + '</div></div>' +
-          '<div class="kartu"><div class="kartu-kepala"><div class="baris-f">' + I('calendar') + '<h2>Detail Jadwal Harian</h2></div><input type="date" class="inp" data-f2="tg" value="' + e(pilihTg) + '" style="width:170px;height:34px"></div><div class="kartu-isi"><p class="redup kecil-t" style="margin-bottom:10px">' + F.hari(pilihTg) + ', ' + F.tgl(pilihTg) + '</p>' +
-          (agendaHari.length ? Object.keys(perG).map(function (g) { return '<div style="margin-bottom:14px"><div class="baris-f" style="justify-content:space-between;border-bottom:1px solid var(--garis);padding-bottom:6px;margin-bottom:8px"><b class="baris-f">' + I('building-2') + e(g === '-' ? 'Gedung tidak disebut' : F.gL(g)) + '</b><span class="redup kecil-t">' + perG[g].length + ' kegiatan</span></div>' + perG[g].map(function (a) { return '<div class="petak" style="margin-bottom:8px;align-items:flex-start"><div class="tumbuh"><b>' + e(a.keg) + '</b>' + (a.kb ? '<div class="kecil-t mono redup">' + e(a.kb) + '</div>' : '') + '</div>' + (a.per ? '<span class="kecil-t" style="text-align:right">' + I('user', 'kecil') + ' ' + e(a.per) + '</span>' : '') + '</div>'; }).join('') + '</div>'; }).join('') : '<p class="redup">Tidak ada agenda pada tanggal ini di tab Detail Jadwal.</p>') + '</div></div></div>' +
-          '<div class="kartu jeda"><div class="kartu-kepala"><div class="baris-f">' + I('layers') + '<h2>Grid RawMat</h2></div><div class="legenda"><span>Rendah</span>' + [1, 2, 3, 4].map(function (i) { return '<i style="background:' + G.warnaHeat(i, 4) + '"></i>'; }).join('') + '<span>Tinggi</span></div></div><div class="kartu-isi">' + (d.grid.length ? G.heat(d.grid, hari) : UI.kosong('Tidak ada kebutuhan RawMat pada rentang ini', '', '', 'layers')) + '</div></div>';
-        ctx.el.querySelectorAll('[data-f2]').forEach(function (x) { x.onchange = function () { var k = x.dataset.f2; st[k] = x.type === 'checkbox' ? x.checked : (k === 'hari' ? +x.value : x.value); if (k === 'tg') { st.tg = x.value; } ctx.segar(); }; });
+        var acuan = d.acuan;
+        var per = st.per = st.per || { mode: 'proyek', tg: acuan, bln: acuan.slice(0, 7), thn: acuan.slice(0, 4), dari: acuan.slice(0, 7), sampai: geserBulan(acuan.slice(0, 7), 2) };
+        var projs = d.projects.filter(function (x) { return !st.gedung || x.g === st.gedung; })
+          .sort(function (a, b) { return ((a.status === 'selesai') - (b.status === 'selesai')) || ((b.mulai || '') < (a.mulai || '') ? -1 : (b.mulai || '') > (a.mulai || '') ? 1 : 0); });
+        if (!projs.some(function (x) { return x.id === st.project; })) st.project = projs[0] ? projs[0].id : '';
+        var p = projs.filter(function (x) { return x.id === st.project; })[0];
+        var r = rentang(per, p, acuan);
+        var tahun = {}; [acuan.slice(0, 4)].concat(d.projects.map(function (x) { return (x.mulai || '').slice(0, 4); }), d.projects.map(function (x) { return (x.selesai || '').slice(0, 4); }), d.agenda.map(function (a) { return (a.tg || '').slice(0, 4); }))
+          .forEach(function (y) { if (/^\d{4}$/.test(y)) tahun[y] = 1; });
+        tahun[+acuan.slice(0, 4) + 1] = 1; tahun = Object.keys(tahun).sort();
+
+        var kendali = '<div class="fld" style="width:220px;max-width:100%"><label>Periode</label><select class="inp" data-p="mode">' + MODE.map(function (m) { return '<option value="' + m[0] + '"' + (per.mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></div>';
+        if (per.mode === 'harian') kendali += '<div class="fld" style="width:170px"><label>Tanggal</label><input type="date" class="inp" data-p="tg" value="' + e(per.tg) + '"></div>';
+        if (per.mode === 'bulanan') kendali += '<div class="fld" style="width:150px"><label>Bulan</label><select class="inp" data-p="bln_m">' + opsiBulan(per.bln.slice(5)) + '</select></div><div class="fld" style="width:104px"><label>Tahun</label><select class="inp" data-p="bln_y">' + opsiTahun(tahun, per.bln.slice(0, 4)) + '</select></div>';
+        if (per.mode === 'tahunan') kendali += '<div class="fld" style="width:110px"><label>Tahun</label><select class="inp" data-p="thn">' + opsiTahun(tahun, per.thn) + '</select></div>';
+        if (per.mode === 'rentang') kendali += '<div class="fld" style="width:236px"><label>Dari bulan</label><div class="baris-f"><select class="inp" data-p="dari_m">' + opsiBulan(per.dari.slice(5)) + '</select><select class="inp" data-p="dari_y" style="width:92px;flex:none">' + opsiTahun(tahun, per.dari.slice(0, 4)) + '</select></div></div>' +
+          '<div class="fld" style="width:236px"><label>Sampai bulan</label><div class="baris-f"><select class="inp" data-p="sampai_m">' + opsiBulan(per.sampai.slice(5)) + '</select><select class="inp" data-p="sampai_y" style="width:92px;flex:none">' + opsiTahun(tahun, per.sampai.slice(0, 4)) + '</select></div></div>';
+        if (per.mode !== 'proyek') kendali += '<div class="baris-f"><button type="button" class="btn ikon" data-a="geser" data-n="-1" aria-label="Periode sebelumnya">' + I('chevron-left') + '</button><button type="button" class="btn ikon" data-a="geser" data-n="1" aria-label="Periode berikutnya">' + I('chevron-right') + '</button></div>';
+        kendali += '<button type="button" class="btn hantu" data-a="acuan">' + I('calendar') + 'Tanggal acuan</button>';
+
+        var masalahLain = d.masalahLain && d.masalahLain.length ? '<div class="banner warn jeda-k">' + I('triangle-alert') + '<span class="tumbuh"><b>Catatan pembacaan sheet:</b> ' + e(d.masalahLain.map(function (m) { return m.jenis + ' — ' + m.detail; }).join(' · ')) + '</span></div>' : '';
+        var h = UIX.kepala({ remah: ['Jadwal & Project', 'Jadwal Produksi'], judul: 'Jadwal Produksi & Detail Jadwal', sub: 'Selama trial: dibaca dari sheet berawalan "Jadwal" di spreadsheet Jadwal Preparasi, ditambah project buatan aplikasi.', aksi: UIX.segGedung(st.gedung) }) +
+          '<div class="kartu pad baris-f bungkus" style="gap:12px;align-items:flex-end"><div class="fld" style="flex:1 1 260px;max-width:380px"><label>Project</label><select class="inp" data-p="project">' +
+          (projs.length ? projs.map(function (x) { return '<option value="' + e(x.id) + '"' + (x.id === st.project ? ' selected' : '') + '>' + e((x.status === 'selesai' ? '[Selesai] ' : '') + x.nama + ' · ' + (x.gl || 'gedung belum ditetapkan')) + '</option>'; }).join('') : '<option value="">Belum ada project</option>') + '</select></div>' + kendali + '</div>' + masalahLain;
+
+        if (!p) h += '<div class="kartu jeda">' + UI.kosong('Belum ada jadwal' + (st.gedung ? ' untuk ' + F.gL(st.gedung) : ''), 'Project muncul setelah sinkron tab Jadwal, atau buat lewat menu Project & Production Order.', UIX.admin() ? '<a class="btn primer kecil" href="#/project?buat=1">' + I('plus') + 'Buat project</a>' : '', 'calendar-days') + '</div>';
+        else {
+          var sp = statusP(p, acuan), nPO = p.po.length;
+          if (p.masalah.length) h += '<div class="banner warn jeda">' + I('triangle-alert') + '<span class="tumbuh"><b>Catatan pembacaan sheet:</b> ' + e(p.masalah.map(function (m) { return m.jenis + ' — ' + m.detail + (m.baris ? ' (baris ' + m.baris + ')' : ''); }).join(' · ')) + '</span></div>';
+          h += '<div class="kartu jeda"><div class="kartu-kepala"><div class="tumbuh"><div class="baris-f bungkus" style="gap:6px;margin-bottom:4px"><span class="g-label ' + warnaG(p.g) + '">' + e((p.gl || 'gedung belum ditetapkan').toUpperCase()) + '</span><span class="pil kecil ' + sp[1] + '">' + sp[0] + '</span></div><h2>' + e(p.nama) + '</h2>' +
+            '<p class="redup kecil-t">' + e((p.mulai ? F.tgl(p.mulai) + ' – ' + F.tgl(p.selesai) : 'belum ada tanggal') + ' · ' + nPO + ' PO/batch' + (p.tab ? ' · sheet "' + p.tab + '"' : ' · dibuat di aplikasi')) + (per.mode !== 'proyek' ? ' · ditampilkan ' + e(labelRentang(r)) : '') + '</p></div>' +
+            '<div class="baris-f bungkus"><span class="tag">' + e(sumberLabel(p)) + '</span><a class="btn kecil" href="#/project/' + e(p.id) + '">' + I('external-link') + 'Buka project</a></div></div>' +
+            '<div class="kartu-isi">' + (nPO ? G.gantt(p.po.map(function (o) { return { label: o.label, sub: [o.kb && o.kb !== o.label ? o.kb : '', o.jalur ? 'Jalur ' + o.jalur : ''].filter(Boolean).join(' · '), st: o.st }; }), r[0], r[1], acuan) : '<p class="redup">Belum ada Production Order bertanggal di project ini.</p>') + '</div></div>';
+          h += '<div class="kartu jeda"><div class="kartu-kepala"><div><h2>Grid RawMat</h2><p>' + (p.sumber === 'jadwal' ? 'Total kebutuhan per item sesuai sheet' : 'Total kebutuhan per item: template per tahap × PO aktif') + '</p></div></div><div class="kartu-isi">' +
+            (p.grid.length ? '<div class="baris-f bungkus" style="gap:8px">' + p.grid.map(function (g) { return '<span class="petak-rm"><b>' + e(g[0]) + '</b> · ' + F.n(g[1]) + '</span>'; }).join('') + '</div>' : '<p class="redup">Baris RawMat project ini masih kosong.</p>') + '</div></div>';
+        }
+
+        // Detail Jadwal Harian (sheet Detail Jadwal), per hari, mengikuti gedung + periode
+        var agenda = d.agenda.filter(function (a) { return (!st.gedung || !a.g || a.g === st.gedung) && a.tg >= r[0] && a.tg <= r[1]; }), perHari = {};
+        agenda.forEach(function (a) { (perHari[a.tg] = perHari[a.tg] || []).push(a); });
+        var hariList = Object.keys(perHari).sort();
+        h += '<div class="kartu jeda"><div class="kartu-kepala"><div><h2>Detail Jadwal Harian</h2><p>' + e(labelRentang(r)) + ' · ' + agenda.length + ' kegiatan</p></div><span class="tag">Dari sheet Detail Jadwal</span></div>' +
+          (hariList.length ? '<div class="agenda-hari">' + hariList.map(function (t) {
+            var acu = t === acuan;
+            return '<div class="ah-baris' + (acu ? ' acuan' : '') + '"><div class="ah-tgl"><b>' + F.hari(t) + ', ' + F.tgl(t) + '</b>' + (acu ? '<span class="pil kecil ok">tanggal acuan</span>' : '') + '</div><div class="ah-isi">' +
+              perHari[t].map(function (a) { return '<div class="ah-kartu ' + warnaG(a.g) + '"><span class="g-label ' + warnaG(a.g) + '">' + e((a.g ? F.gL(a.g) : 'Gedung tidak disebut').toUpperCase()) + '</span><b>' + e(a.keg) + '</b>' + (a.kb ? '<span class="kecil-t mono redup">' + e(a.kb) + '</span>' : '') + '<span class="kecil-t redup">Personil: ' + e(a.per || '–') + '</span></div>'; }).join('') + '</div></div>';
+          }).join('') + '</div>' : '<div class="kartu-isi"><p class="redup">Tidak ada kegiatan pada periode ini di sheet Detail Jadwal.</p></div>') + '</div>';
+        ctx.el.innerHTML = h;
+        ctx.nanti(function () { G.ganttGulir(ctx.el); });
+
+        ctx.el.querySelectorAll('[data-p]').forEach(function (x) {
+          x.onchange = function () {
+            var k = x.dataset.p, v = x.value;
+            if (k === 'project') st.project = v;
+            else if (k === 'mode') per.mode = v;
+            else if (k === 'tg') { if (v) per.tg = v; }
+            else if (k === 'bln_m') per.bln = per.bln.slice(0, 4) + '-' + v; else if (k === 'bln_y') per.bln = v + per.bln.slice(4);
+            else if (k === 'thn') per.thn = v;
+            else if (k === 'dari_m') per.dari = per.dari.slice(0, 4) + '-' + v; else if (k === 'dari_y') per.dari = v + per.dari.slice(4);
+            else if (k === 'sampai_m') per.sampai = per.sampai.slice(0, 4) + '-' + v; else if (k === 'sampai_y') per.sampai = v + per.sampai.slice(4);
+            ctx.segar();
+          };
+        });
         ctx.aksi({
-          gedung: function (t) { st.gedung = t.dataset.g; st.project = ''; ctx.segar(); },
-          geser: function (t) { st.dari = F.tambahHari(d.dari, +t.dataset.n); ctx.segar(); },
-          hariini: function () { st.dari = ''; st.tg = ''; ctx.segar(); }
+          gedung: function (t) { st.gedung = t.dataset.g; ctx.segar(); },
+          geser: function (t) {
+            var n = +t.dataset.n;
+            if (per.mode === 'harian') per.tg = F.tambahHari(per.tg, n);
+            else if (per.mode === 'bulanan') per.bln = geserBulan(per.bln, n);
+            else if (per.mode === 'tahunan') per.thn = String(+per.thn + n);
+            else if (per.mode === 'rentang') { var span = Math.abs(selisihBulan(per.dari, per.sampai)) + 1; per.dari = geserBulan(per.dari, n * span); per.sampai = geserBulan(per.sampai, n * span); }
+            ctx.segar();
+          },
+          acuan: function () { per.tg = acuan; per.bln = acuan.slice(0, 7); per.thn = acuan.slice(0, 4); if (per.mode === 'rentang') { var span = Math.abs(selisihBulan(per.dari, per.sampai)); per.dari = acuan.slice(0, 7); per.sampai = geserBulan(per.dari, span); } if (per.mode === 'proyek') per.mode = 'bulanan'; ctx.segar(); }
         });
       });
     }

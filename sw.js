@@ -2,10 +2,10 @@
  * Permintaan ke Apps Script (API), token, dan data TIDAK PERNAH disimpan di sini.
  * Naikkan VERSI bersamaan dengan ?v= di index.html setiap rilis. */
 var AWALAN = 'pbvm-rawmat-';
-var VERSI = AWALAN + '2.0.0-a3';
-var V = '?v=2.0.0-a3';
+var VERSI = AWALAN + '2.2.0';
+var V = '?v=2.2.0';
 var INTI = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css' + V, 'assets/logo.svg', 'assets/favicon.svg', 'assets/icon-192.png'].concat(
-  ['ikon', 'config', 'mode', 'responsif', 'data', 'ui', 'hal-dashboard', 'hal-kesiapan', 'hal-transaksi', 'hal-validasi', 'hal-jadwal', 'hal-project', 'hal-stok', 'hal-opname', 'hal-sistem', 'app'].map(function (n) { return 'js/' + n + '.js' + V; }));
+  ['ikon', 'config', 'mode', 'responsif', 'data', 'ui', 'hal-dashboard', 'hal-kesiapan', 'hal-transaksi', 'hal-validasi', 'hal-jadwal', 'hal-project', 'hal-stok', 'hal-opname', 'hal-sistem', 'hal-pengadaan', 'app'].map(function (n) { return 'js/' + n + '.js' + V; }));
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSI).then(function (c) { return c.addAll(INTI).catch(function () { }); }).then(function () { return self.skipWaiting(); }));

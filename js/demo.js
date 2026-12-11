@@ -147,6 +147,21 @@
     det.forEach(function (b, i) { if (b.buku !== null && i < 9) fisik[b.id] = Math.max(0, b.buku + (i % 4 === 1 ? -2 : i % 4 === 3 ? 1 : 0)); });
     aksi(STAF, 'opname.simpan', { id: op.id, baris: Object.keys(fisik).map(function (k) { return { id: k, fisik: fisik[k] }; }) });
     aksi(STAF, 'opname.ajukan', { id: op.id });
+    // Tahap 2 — Pengadaan Medium: master contoh (dari aplikasi trial), project aplikasi dengan kebutuhan medium per PO, dan rencana pengadaan
+    try {
+      aksi(SPV, 'medium.master.simpan', { contoh: true });
+      var acu = CC.tanggalAcuan(CC.setting(), {}), tpl = CC.u.json(CC.setting().template_tahap_bawaan, {}), template = [];
+      Object.keys(tpl).forEach(function (n) { Object.keys(tpl[n]).forEach(function (t) { template.push({ nama_di_jadwal: n, tahap: t, jumlah: tpl[n][t] }); }); });
+      var pj = aksi(SPV, 'project.simpan', { nama: 'nPOL2 Uji 400 L', gedung: 'GD36L1', status: 'aktif', target_qty: 2, target_satuan: 'batch', target_catatan: 'contoh demo', batch: [{ kode_batch: 'nPOL2-B0127', tanggal_r: CC.u.tambahHari(acu, 2) }, { kode_batch: 'nPOL2-B0227', tanggal_r: CC.u.tambahHari(acu, 9) }], template: template });
+      aksi(SPV, 'project.detail', { id: pj.id }).batch.forEach(function (b) { aksi(SPV, 'medium.kebutuhan.hitung', { project_id: pj.id, batch_id: b.id, master_id: 'nPOL2-400L', n_bets: 1, simpan: true }); });
+      var md = aksi(STAF, 'medium.data', {}); aksi(STAF, 'medium.rencana.dariKeb', { id: md.keb[0].id });
+      md = aksi(STAF, 'medium.data', {});
+      var cari = function (nm, km) { return md.items.filter(function (i) { return i.nm === nm && (km === undefined || i.kemasan === km); })[0]; };
+      var x1 = cari('DME', '1 L'); if (x1) { aksi(STAF, 'medium.item.simpan', { id: x1.id, kode: 'PBM-RM-0201', status: 'ordered', qty_pesan: 10, tgl_perkiraan: CC.u.tambahHari(acu, 2), supplier: 'Distributor contoh' }); aksi(STAF, 'medium.terima.simpan', { item_id: x1.id, jumlah: 4, tanggal: acu, gedung: 'GD36L1', lokasi: 'Coldroom P-311', rak: 'A-1', arr: 'ARR-26-MED1' }); }
+      var x2 = cari('Fetal Bovine Serum (FBS)'); if (x2) aksi(STAF, 'medium.item.simpan', { id: x2.id, status: 'review' });
+      var x3 = cari('Tryple Select'); if (x3) aksi(STAF, 'medium.item.simpan', { id: x3.id, status: 'approved' });
+      var x4 = cari('CF1'); if (x4) aksi(STAF, 'medium.item.simpan', { id: x4.id, kode: 'PBM-RM-0101', status: 'ordered', qty_pesan: 18, tgl_perkiraan: CC.u.tambahHari(acu, -1) });
+    } catch (e2) { if (W.console) console.warn('[demo] contoh medium dilewati: ' + e2.message); }
     CACHE = {}; CC.model.reset(); simpan();
   }
 

@@ -30,6 +30,16 @@ CC.model = {
     CC._M = M; return M;
   },
   reset: function () { CC._M = null; },
+  /* Tanggal per tahap satu PO project aplikasi: tanggal_tahap (JSON, hasil ubah per tahap) bila ada,
+     bila tidak dihitung dari Tanggal R + jarak tahap project. Hasil { R: 'yyyy-mm-dd', P1: … } atau null. */
+  tglTahap: function (b, jarak) {
+    var u = CC.u, re = /^\d{4}-\d{2}-\d{2}$/, o = u.json(b.tanggal_tahap, null), r = {};
+    if (o && typeof o === 'object') { CC.TAHAP.forEach(function (tp) { if (re.test(o[tp] || '')) r[tp] = o[tp]; }); if (Object.keys(r).length) return r; }
+    if (!re.test(b.tanggal_r || '')) return null;
+    jarak = jarak || CC.JARAK_BAWAAN;
+    CC.TAHAP.forEach(function (tp) { if (jarak[tp] === undefined || jarak[tp] === null || jarak[tp] === '') return; r[tp] = u.tambahHari(b.tanggal_r, +jarak[tp]); });
+    return r;
+  },
 
   bangun: function () {
     var u = CC.u, db = CC.env.db, S = CC.setting();
@@ -82,6 +92,8 @@ CC.model = {
       }
       return hasil || CC.JARAK_BAWAAN;
     })();
+    /* Template RawMat bawaan per batch per tahap (isian awal form Buat Project), dari Setting template_tahap_bawaan. */
+    M.templateBawaan = (function () { var o = u.json(S.template_tahap_bawaan, null); return o && typeof o === 'object' ? o : {}; })();
     M.tahap = []; M.keb = [];
     var kbRows = db.all('Kebutuhan_Project');
     var adopsi = {}; M.project.forEach(function (p) { if (p.sumber === 'aplikasi' || p.sumber === 'diadopsi') adopsi[p.id] = 1; });
@@ -92,9 +104,10 @@ CC.model = {
     Object.keys(adopsi).forEach(function (pid) {
       var p = M.pMap[pid]; if (!p) return; var jarak = p.jarak || M.jarakBawaan;
       (batch[pid] || []).forEach(function (b) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(b.tanggal_r || '')) return;
-        CC.TAHAP.forEach(function (tp) { if (jarak[tp] === undefined || jarak[tp] === null || jarak[tp] === '') return; M.tahap.push({ pid: pid, g: p.gedung, po: b.po_label, kb: b.kode_batch, jalur: b.jalur, tg: u.tambahHari(b.tanggal_r, +jarak[tp]), tahap: tp, teks: b.po_label }); });
-        (templ[pid] || []).forEach(function (t) { var q = u.num(t.jumlah); if (!q || jarak[t.tahap] === undefined) return; M.keb.push({ pid: pid, g: p.gedung, po: b.po_label, tg: u.tambahHari(b.tanggal_r, +jarak[t.tahap]), nama: t.nama_di_jadwal, kd: kodeDariNama(pid, t.nama_di_jadwal), q: q, tahap: t.tahap }); });
+        if (u.low(b.status) === 'batal') return;   // PO batal tidak dihitung (seperti trial)
+        var tt = CC.model.tglTahap(b, jarak); if (!tt) return;
+        CC.TAHAP.forEach(function (tp) { if (tt[tp]) M.tahap.push({ pid: pid, g: p.gedung, po: b.po_label, kb: b.kode_batch, jalur: b.jalur, tg: tt[tp], tahap: tp, teks: b.po_label }); });
+        (templ[pid] || []).forEach(function (t) { var q = u.num(t.jumlah); if (!q || !tt[t.tahap]) return; M.keb.push({ pid: pid, g: p.gedung, po: b.po_label, tg: tt[t.tahap], nama: t.nama_di_jadwal, kd: kodeDariNama(pid, t.nama_di_jadwal), q: q, tahap: t.tahap }); });
       });
     });
     M.project.forEach(function (p) {
@@ -264,7 +277,7 @@ CC.model = {
       if (r.tanggal_submit_erp && r.tanggal_penerimaan && r.tanggal_penerimaan < r.tanggal_submit_erp) ms.push('Penerimaan sebelum pengajuan');
       if (!u.t(r.status)) ms.push('Status kosong');
       var umur = r.tanggal_submit_erp ? u.selisihHari(r.tanggal_submit_erp, M.hariIni) : null;
-      return { id: r.id, no: r.no, status: r.status, nama: r.nama, nomor_ir: r.nomor_ir, submit: r.tanggal_submit_erp, terima: r.tanggal_penerimaan, ms: ms, menunggu: /in\s*review|hold/i.test(r.status || '') && umur !== null && umur > ambangIR, umur: umur };
+      return { id: r.id, no: r.no, status: r.status, nama: r.nama, nomor_ir: r.nomor_ir, submit: r.tanggal_submit_erp, terima: r.tanggal_penerimaan, pid: r.project_kolom ? (namaProject[u.kunci(r.project_kolom)] || '') : '', ms: ms, menunggu: /in\s*review|hold/i.test(r.status || '') && umur !== null && umur > ambangIR, umur: umur };
     });
     M.grantMasalah = db.all('Grant').filter(function (g) { return g.status_sinkron !== 'hilang' && (g.tanggal_status !== 'pasti' || /\b1\d{3}\s*$/.test(g.tanggal_teks || '') && !/\b(19|20)\d\d\s*$/.test(g.tanggal_teks || '')); }).map(function (g) { return { id: g.id, no: g.no, nama: g.nama, tanggal: g.tanggal_teks, status: g.tanggal_status }; });
     return M;

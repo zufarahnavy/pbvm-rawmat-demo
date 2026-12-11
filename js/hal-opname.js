@@ -55,7 +55,7 @@
           aksi: tulis ? '<button type="button" class="btn primer" data-a="baru" data-kunci="n">' + I('plus') + 'Mulai sesi opname <kbd class="petunjuk">N</kbd></button>' : '' }) +
         (admin && menunggu.length ? '<div class="banner warn" style="margin-bottom:14px">' + I('clock') + '<span class="tumbuh"><b>' + menunggu.length + ' sesi menunggu keputusan Anda.</b> Penyesuaian baru mengubah stok setelah disetujui.</span><a class="btn kecil" href="#/opname/' + e(menunggu[0].id) + '">Tinjau</a></div>' : '') +
         '<div class="kartu"><div class="bilah-filter"><div class="cari-f">' + I('search') + '<input class="inp" data-f="q" placeholder="Cari ID sesi, gedung, cakupan…"></div><select class="inp" data-s><option value="">Status: semua</option><option value="draf">Draf</option><option value="diajukan">Menunggu persetujuan</option><option value="selesai">Selesai</option><option value="dibatalkan">Dibatalkan</option></select></div><div data-tb></div></div>';
-      var tb = new UIX.Tabel(ctx.el.querySelector('[data-tb]'), { kunci: function (r) { return r.id; }, per: 20, klik: function (r) { MR.Router.ke('opname/' + r.id); },
+      var tb = new UIX.Tabel(ctx.el.querySelector('[data-tb]'), { ekspor: 'Sesi stok opname', kunci: function (r) { return r.id; }, per: 20, klik: function (r) { MR.Router.ke('opname/' + r.id); },
         kosong: 'Belum ada sesi opname', kosongSub: tulis ? 'Mulai sesi pertama untuk mengisi stok awal dari hitung fisik.' : 'Sesi dibuat oleh Operator atau Admin.', kosongIkon: 'clipboard-check',
         kolom: [
           { label: 'Sesi', render: function (r) { return '<b class="mono">' + e(r.id) + '</b><small>' + e(r.cakupan) + '</small>'; } },

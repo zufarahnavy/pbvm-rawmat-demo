@@ -43,7 +43,7 @@
           '<input type="date" class="inp" data-ff="dari" value="' + e(st.dari || '') + '" aria-label="Dari tanggal" title="Dari tanggal"><input type="date" class="inp" data-ff="sampai" value="' + e(st.sampai || '') + '" aria-label="Sampai tanggal" title="Sampai tanggal">' +
           '<label class="sakelar kecil-t"><input type="checkbox" data-ff="ms"' + (st.ms ? ' checked' : '') + '><i></i>Hanya bermasalah</label></div><div data-tb></div></div>';
         var tb = new UIX.Tabel(ctx.el.querySelector('[data-tb]'), {
-          kunci: function (r) { return r.k; }, per: 25, kosong: 'Tidak ada transaksi', klik: function (r) { detailTrx(r.k); }, kelasBaris: function (r) { return r.lv === 'penting' ? 'sorot' : ''; },
+          ekspor: { judul: 'Transaksi', tegak: false }, kunci: function (r) { return r.k; }, per: 25, kosong: 'Tidak ada transaksi', klik: function (r) { detailTrx(r.k); }, kelasBaris: function (r) { return r.lv === 'penting' ? 'sorot' : ''; },
           kolom: [
             { label: 'Tanggal', render: function (r) { return r.tg ? (r.kor.indexOf('tanggal') > -1 ? '<span class="dikoreksi">' + F.tgl(r.tg) + '</span>' : F.tgl(r.tg)) : '<span style="color:#B42318">' + e(r.tgT || 'kosong') + '</span>'; } },
             { label: 'Jenis', render: function (r) { return UIX.jenis(r.j) + (r.batal ? ' <span class="pil kecil bahaya">batal</span>' : ''); } },
